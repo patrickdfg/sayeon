@@ -75,6 +75,11 @@ jobs:
           todo_all = [e['no'] for e in data if not e.get('tts')]
           fresh = [e['no'] for e in data if not e.get('tts') and not e.get('audio')]
           todo = fresh if os.environ.get('EVENT') == 'schedule' else todo_all
+          # 요청 파일(work-upload/tts/request.json)을 지우는 푸시도 이 일꾼을 깨운다(봇 커밋을 작업 브랜치에 맞출 때 등).
+          # 그때는 요청 파일이 없어 '음성 없는 옛 편 전부'로 돌아 버리므로 아무것도 하지 않는다(2026-11-28 228편에서 겪음).
+          if os.environ.get('EVENT') == 'push' and not os.path.exists('work-upload/tts/request.json'):
+              print('요청 파일이 없는 푸시 — 할 일 없음')
+              todo = []
           print('현수 음성을 만들 편 %d 개: %s' % (len(todo), todo))
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('todo=%d\n' % len(todo))
@@ -102,6 +107,13 @@ jobs:
           done
           echo "::warning::세 번 시도해도 끝내지 못했습니다. 만들어 둔 편까지만 저장합니다."
           exit 1
+
+      # 이 길로 만든 음성은 -18.4 LUFS 로 나온다. 성령말씀 음성은 -16 LUFS 로 맞춘다(AGENTS.md '소리 크기 기준').
+      # 새로 생긴 audio/*.mp3 만 고치고, 못 맞춰도 저장은 막지 않는다. (work-upload.yml 과 같은 단계)
+      - name: 현수 음성 -16 LUFS 로 맞추기
+        if: always() && steps.plan.outputs.todo != '0'
+        continue-on-error: true
+        run: python tools/loud16.py --fix-new
 
       - name: 결과를 main 에 저장
         if: always() && steps.plan.outputs.todo != '0'
