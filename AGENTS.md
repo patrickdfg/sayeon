@@ -72,6 +72,13 @@ gh run list --repo patrickdfg/sayeon --limit 3      # 배포 끝났는지
 Claude Code 에는 `.claude/skills/seongnyeong-sayeon-upload/` 로도 복사해 등록해 두었다(`/seongnyeong-sayeon-upload` 로 부른다).
 **올리기 절차를 고치면 `skills/` 와 `.claude/skills/` 두 곳을 같이 고친다**(복사본이라 한쪽만 고치면 어긋난다).
 
+## 설정 맨 아래 '관리자 로그인 (Google)' 버튼 (2026-12-06)
+
+설정 화면 맨 아래(고민 상담 버튼 밑)에 버튼을 두었다(`settings.js`, 세 곳 공통). 누르면 `/sayeon/admin/#login` 으로 가고, 관리자 페이지가 `#login` 을 보고 곧바로 Google 로그인(Supabase OAuth)을 시작한다. 로그인 뒤 돌아오면 기존대로 `get_analytics_dashboard` 로 **서버가** 관리자 여부를 확인한다 — 관리자 목록은 Supabase 의 `analytics_admin_emails`(소문자 이메일)이고, 거기 없는 계정은 통계·올리기·AI 회원 관리를 열 수 없다. 버튼이 모두에게 보여도 입구일 뿐 권한을 주지 않는다.
+- 내 Google 계정으로 들어가려면 그 이메일이 `analytics_admin_emails` 에 있어야 한다(없으면 Supabase SQL Editor 에서 추가, docs/ADMIN_AI_TEST.md).
+- 안드로이드 앱(WebView)에서는 Google 이 로그인을 막을 수 있다(`disallowed_useragent`). 그때는 크롬으로 연다. 실제 폰에서는 확인하지 못했다.
+- `settings.js` 를 고쳤으므로 `?v=15` 로 올리고 말씀 저장소 사본도 맞췄다.
+
 ## 모바일 Work에서 성령사연 자동 게시
 
 ChatGPT Work가 `work-upload/<편번호>.json` 작업표를 main에 올리면

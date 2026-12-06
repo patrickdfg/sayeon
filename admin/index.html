@@ -73,7 +73,8 @@
     }catch(e){$("dashMessage").textContent=e.message;$("loginMessage").textContent=e.message;if(/권한|JWT|token|인증/i.test(e.message)){sessionStorage.removeItem("sayeonAdminToken");token="";show("login")}}
   }
   if(location.hash){var params=new URLSearchParams(location.hash.slice(1));var incoming=params.get("access_token");if(incoming){token=incoming;sessionStorage.setItem("sayeonAdminToken",token);history.replaceState(null,"",location.pathname)}}
-  if(!configured){show("setup");return}defaults();if(token){show("login");$("loginMessage").textContent="관리자 권한을 확인하는 중…";load()}else show("login");
+  var autoLogin=location.hash==="#login"; // 설정 맨 아래 '관리자 로그인' 버튼으로 들어왔을 때
+  if(!configured){show("setup");return}defaults();if(token){show("login");$("loginMessage").textContent="관리자 권한을 확인하는 중…";load()}else if(autoLogin){history.replaceState(null,"",location.pathname);show("login");$("loginMessage").style.color="var(--muted)";$("loginMessage").textContent="Google 로그인으로 이동합니다…";googleLogin()}else show("login");
   $("googleLogin").onclick=googleLogin;
   $("refresh").onclick=load;$("logout").onclick=function(){token="";sessionStorage.removeItem("sayeonAdminToken");$("aiTestEntry").classList.add("hidden");$("uploadEntry").classList.add("hidden");show("login")};
 })();
