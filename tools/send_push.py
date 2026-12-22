@@ -95,12 +95,19 @@ def main(args):
     else:
         data = crypt.read_json(os.path.join(crypt.REPO, 'sayeon.json'))
         last = max(data, key=lambda e: e['no'])
-        no = str(last['no'])
         wait_for_pages()
-        if not rpc('push_claim', {'p_token': token, 'p_item_no': no}):
-            print('%s편 알림은 이미 보냈음 — 건너뜀' % no)
+        # 보통은 가장 최신 편을 보낸다. 다만 그 편을 이미 보냈으면(예: 252편 뒤에 251편 원고가
+        # 올라온 경우) 최근 5편 안에서 아직 안 보낸 편 하나만 골라 보낸다. 한 번에 한 편만 보낸다.
+        entry = None
+        for candidate in sorted(data, key=lambda e: e['no'], reverse=True)[:5]:
+            if rpc('push_claim', {'p_token': token, 'p_item_no': str(candidate['no'])}):
+                entry = candidate
+                break
+        if entry is None:
+            print('%s편 알림은 이미 보냈음 — 건너뜀' % last['no'])
             return
-        payload = {'title': '새 성령 사연', 'body': '%s 이(가) 올라왔습니다' % last['title'],
+        no = str(entry['no'])
+        payload = {'title': '새 성령 사연', 'body': '%s 이(가) 올라왔습니다' % entry['title'],
                    'url': '/sayeon/#n=' + urllib.parse.quote(no), 'tag': 'sayeon-' + no}
 
     subs = rpc('push_list', {'p_token': token}) or []
