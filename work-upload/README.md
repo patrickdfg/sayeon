@@ -9,7 +9,7 @@
 Work가 작업표 하나를 올리면 GitHub Actions가 자동으로 다음을 처리한다.
 
 1. `sayeon.json`에 새 편 추가
-2. 현수 목소리 MP3 생성
+2. 음성 MP3 생성 — 1순위 Gemini 3.8 Flash-Lite TTS(`ko-kr-storyteller-1`), 안 되면 현수(edge-tts)
 3. 읽는 문단을 표시할 `audio/sync.json` 생성
 4. 생성 결과를 main에 커밋
 5. GitHub Pages 재배포
@@ -30,9 +30,13 @@ Work가 작업표 하나를 올리면 GitHub Actions가 자동으로 다음을 �
 파이프라인은 2026년 성령사연을 지원한다. 말씀과 월명동은 기존 자료 구조와 이미지
 처리가 서로 달라 별도 작업표 형식으로 확장한다.
 
-## 암호
+## 암호와 열쇠
 
 원고는 잠겨서(`sayeon.json.enc`) 올라간다. GitHub Actions 가 이것을 열려면
 저장소 비밀값 `SAYEON_PASS` 가 있어야 한다
 (Settings → Secrets and variables → Actions → New repository secret).
 이 값이 없으면 자동 게시가 "암호를 찾지 못했습니다" 로 멈춘다.
+
+1순위 음성(Gemini 3.8 Flash-Lite TTS)를 쓰려면 저장소 비밀값 `GEMINI_API_KEY` 도 넣는다.
+없거나 거절(401·403·429·5xx)·시간 초과면 자동으로 현수(edge-tts)로 만들어진다.
+웹앱(브라우저)에서 Gemini TTS 를 실시간으로 부르지 않는다 — 게시할 때 미리 만든 MP3 와 `audio/sync.json` 따라읽기로만 쓴다.

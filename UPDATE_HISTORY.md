@@ -1,3 +1,10 @@
+## 2026-12-25 Gemini 3.8 Flash-Lite TTS 운영 연결과 257편 다시 만들기
+- `tools/make_tts.py` 를 **1순위 Gemini 3.8 Flash-Lite TTS**(`gemini-3.8-flash-lite-tts`, `ko-kr-storyteller-1`, style "차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독") → **2순위 기존 현수(edge-tts)** 순서로 고쳤다. `GEMINI_API_KEY` 는 환경변수로만 읽고 편당 한 번만 요청한다. 응답에 문장 시각이 없어 `faster-whisper`(base)+`align.py` 로 문단 시간표를 만들고, 키 없음·401·403·429·5xx·시간 초과·잘림이면 예외 없이 현수로 넘어간다.
+- `work-upload.yml`·`make-tts-all.yml` 에 `GEMINI_API_KEY` 비밀값 연결과 faster-whisper(`1.2.1`, `av<19`) 설치를 넣었다. Azure 단계는 자동 게시에서 이미 빠져 있고(1b5389a), `tools/publish_azure.py`·`azure-publish.yml` 은 그대로 둔다.
+- 드라이런(`tmp/sayeon-tts/test-script-common.txt`, 4문단): Gemini 길 45.3초·96kbps 모노 24kHz·-19.0 → loud16 -16.0 LUFS·sync 4칸(3.01·6.02·13.48·37.54초), 키 없는 현수 길 37초·-18.4 → -16.0 LUFS·sync 4칸(2.61·4.69·11.71·34.95초). 잘못된 키는 HTTP 400 거절 뒤 현수로 넘어가고 파일을 남기지 않았다. 소리는 듣지 못했고 수치로만 확인했다.
+- 사용자 지시로 **257편만** Gemini 5-B 로 다시 만들었다. 338.6초(5분 39초), 96kbps 모노 24kHz, 4,064,300바이트, -19.8 → -16.0 LUFS, 샘플 꼭대기 -1.0·참 꼭대기 -0.7 dBFS. `audio/sync.json` 의 `257.mp3` 25칸(2.32·4.64·26.18·…·330.32초)로 갱신(받아쓰기로 확인한 끝 문장 "조건 안 세우면 아무런 희망이 없다"·"안녕"까지 338.6초에 들어 있음). 1~256편 오디오는 그대로다.
+- 지침·안내: AGENTS.md(TTS 지침·음성 만들기), `skills/seongnyeong-sayeon-upload/` 와 `.claude/skills/` 사본(SKILL.md·chatgpt-instructions.md·references/loudness.md), `work-upload/README.md`, `upload/index.html` 안내 문구, `docs/TTS_COMPARISON.md` 를 새 순서와 "실시간 읽기 금지(미리 만든 MP3+sync)"에 맞췄다.
+
 ## 2026-12-25 성령사연 음성(TTS) 운영 지침 확정 — Gemini 메인, 현수 예비, Azure 제외
 - 사용자가 정한 순서를 AGENTS.md 에 옮겼다. 1순위 Gemini 3.8 Flash-Lite TTS(`ko-kr-storyteller-1`), 2순위 edge-tts 현수, Azure 는 무료 체험 만료(2026-12-16)로 제외.
 - `work-upload.yml` 에서 Azure 다시 시도 단계와 비밀값 연결을 뺐다. `publish_azure.py`·`azure-publish.yml` 파일은 보존.

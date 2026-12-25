@@ -173,23 +173,27 @@ Gemini 가 실패하면(비밀값 없음, 429/401/403/5xx, 시간 초과) 자동
 
 **품질·안전**
 - 만든 mp3 는 `loud16.py --fix-new` 로 -16.0 LUFS 에 맞춘다.
-- 이미 게시된 음성(1~257편)은 따로 말하기 전에는 덮어쓰지 않는다.
+- 이미 게시된 음성(1~256편)은 따로 말하기 전에는 덮어쓰지 않는다.
 
-**현재 코드 상태(2026-12-25)** — 자동 게시와 '남은 편 음성 만들기'는 아직 **edge-tts 현수만** 쓴다.
-Gemini 는 샘플 시험(`tts-compare.yml` 의 gemini, `tools/tts_compare.py`)까지만 연결돼 있다.
-운영 경로에 Gemini 를 1순위로 넣는 일은 시험이 통과한 뒤에 한다.
+**운영 경로 연결(2026-12-25)** — `tools/make_tts.py` 가 **1순위 Gemini 3.8 Flash-Lite TTS → 2순위 현수(edge-tts)** 순서로 만든다.
+자동 게시(`work-upload.yml`)와 '남은 편 음성 만들기'(`make-tts-all.yml`)가 둘 다 이 파일을 쓴다.
+- Gemini 는 **편당 한 번만** 요청한다(무료 등급 하루 약 10회). 응답에 문장 시각이 없어 `faster-whisper`(base)+`align.py` 로 문단 시간표를 만든다(`build_sync.py` 와 같은 정렬).
+- `GEMINI_API_KEY` 가 없거나 401·403·429·5xx·시간 초과·응답 이상(잘림 등)이면 예외 없이 바로 현수로 넘어간다. 현수는 Edge 문장 경계로 시간표를 만든다.
+- 워크플로가 비밀값을 `${{ secrets.GEMINI_API_KEY }}` 로 환경변수에 넣는다. 키 값은 로그·커밋·파일 어디에도 출력하지 않는다.
+- 2026-12-25 사용자 지시로 257편만 Gemini 5-B 로 다시 만들었다(`audio/257.mp3`, `sync.json` 의 `257.mp3`). 1~256편은 그대로다.
 
 ## 음성 만들기 (육성 녹음이 오기 전 임시)
 
-무료 Edge TTS(마이크로소프트 신경망 음성)를 쓴다. API 키가 필요 없다.
+1순위는 **Gemini 3.8 Flash-Lite TTS**(`GEMINI_API_KEY` 가 있을 때), 2순위는 무료 Edge TTS(현수)다.
 
 ```bash
-python -m pip install edge-tts     # 처음 한 번만
+python -m pip install "edge-tts>=7.2.8,<8" faster-whisper "av<19"   # 처음 한 번만
 cd tools
-python make_tts.py 159             # 한 편 (여러 편은 번호를 나열, 전부는 --all)
+GEMINI_API_KEY=... python make_tts.py 159   # 한 편 (여러 편은 번호를 나열, 전부는 --all)
+python make_tts.py 159                      # 키가 없으면 현수(edge-tts)로 만든다
 ```
 
-- 목소리는 `tools/make_tts.py` 의 `VOICE` 로 바꾼다.
+- 모델·목소리·style 은 `tools/make_tts.py` 의 `GEMINI_MODEL`·`GEMINI_VOICE`·`GEMINI_STYLE`, 현수 목소리는 `VOICE` 로 바꾼다.
 - **아직 음성이 없는 편을 한꺼번에 만들려면** 깃허브 Actions 의
   "성령사연 남은 편 음성 만들기" 를 돌린다(`.github/workflows/make-tts-all.yml`).
   편 수를 넣어 나눠 돌릴 수도 있고, `work-upload/tts/request.json` 을 올려도 돈다.
@@ -198,12 +202,12 @@ python make_tts.py 159             # 한 편 (여러 편은 번호를 나열, �
   만든 편은 남고, 다시 돌리면 남은 편부터 이어서 만든다.
 - **컴퓨터 목소리로 만든 편은 `"tts": "audio/<번호>.mp3"` 로 적힌다**(아래 '한 편에 음성 둘').
   뷰어는 올린 육성(🎙️)과 현수 목소리(🤖)를 이것으로 가른다.
-  현수(남자) `ko-KR-HyunsuMultilingualNeural` — 지금 쓰는 것.
+  현수(남자) `ko-KR-HyunsuMultilingualNeural` — 2순위 예비.
   선희(여자) `ko-KR-SunHiNeural`, 인준(남자) `ko-KR-InJoonNeural`.
 - 육성 녹음과 똑같이 **제목을 먼저 읽고** 본문으로 들어간다.
   (뷰어는 `audio` 가 있는 편의 제목을 따로 읽지 않는다)
-- `make_tts.py`는 Edge 문장 경계를 함께 받아 `audio/sync.json`도 바로 만든다.
-  새 TTS에는 Whisper `build_sync.py`를 다시 실행할 필요가 없다.
+- 문단 시간표(`audio/sync.json`)는 `make_tts.py` 가 함께 만든다 — Gemini 는 받아쓰기(`faster-whisper` base)+`align.py`,
+  현수는 Edge 문장 경계를 그대로 받는다. 새 TTS에는 Whisper `build_sync.py`를 다시 실행할 필요가 없다.
 
 ## 올린 날짜 표시와 하이라이트 투명도 (2026-10-19)
 

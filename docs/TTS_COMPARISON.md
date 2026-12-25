@@ -1,5 +1,15 @@
 # 한국어 TTS 비교 시험
 
+## 운영 채택 (2026-12-25 확정)
+
+- 1순위(메인): **Gemini 3.8 Flash-Lite TTS (5-B)** — `gemini-3.8-flash-lite-tts`, voice `ko-kr-storyteller-1`,
+  style `"차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독"`,
+  Interactions API `https://generativelanguage.googleapis.com/v1beta/interactions`, Actions 비밀값 `GEMINI_API_KEY`.
+- 2순위(예비): 기존 현수(`edge-tts` `ko-KR-HyunsuMultilingualNeural`). Gemini 가 없거나 거절(401·403·429·5xx)·시간 초과면 자동으로 넘어간다.
+- Azure Speech(무료 체험 구독 2026-12-16 만료·삭제)는 기본 경로에서 뺐다. `tools/publish_azure.py`·`azure-publish.yml` 파일만 보존한다.
+- 음성은 게시할 때 미리 만든 `audio/<번호>.mp3` + `audio/sync.json` 따라읽기로만 쓴다. 웹앱(클라이언트)에서 Gemini TTS 를 실시간으로 부르지 않는다.
+- 아래 MeloTTS·Azure 절은 2026-10 비교 시험 때 적은 기록이다.
+
 기존 원고와 게시된 음성은 바꾸지 않는다. `tools/tts_compare.py`의 공개 예문
 4문단을 MeloTTS(CPU) 또는 Azure 현수로 생성해 Actions artifact에 저장한다.
 표시용 줄마다 마침표를 추가하지 않으며 문단 사이에는 0.5초를 둔다.
