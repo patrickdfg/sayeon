@@ -17,9 +17,9 @@ on:
         type: string
         default: ""
       voice:
-        description: Gemini 목소리 이름 (Charon, Kore, Puck 등)
+        description: Gemini 목소리 이름 (확정 ko-kr-storyteller-1)
         type: string
-        default: Charon
+        default: ko-kr-storyteller-1
 permissions:
   contents: read
 jobs:

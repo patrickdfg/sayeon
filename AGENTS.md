@@ -150,19 +150,34 @@ ChatGPT Work가 `work-upload/<편번호>.json` 작업표를 main에 올리면
 - 알림 내용에는 **편 제목만** 넣는다. 원고를 잠가 둔 뜻을 살려 본문은 넣지 않는다.
 - 공개 열쇠를 바꾸면 이미 받기를 누른 기기는 모두 다시 눌러야 한다. 되도록 바꾸지 않는다.
 
-## 현수 음성이 막히면 Azure 로 넘어간다 (2026-10-14)
+## 성령사연 음성(TTS) 운영 지침 (2026-12-25 확정)
 
-현수 목소리는 **edge-tts**(Edge 브라우저가 쓰는 마이크로소프트 음성 서버)로 만드는데,
-정식 계약이 아닌 뒷길이라 **마이크로소프트가 403 으로 막을 때가 있다.**
-2026-10-13 에 그래서 178·179편이 현수가 아닌 Melo 음성으로 올라갔다.
+사용자가 정한 순서다. 음성 제작·워크플로 수정·버그 대응 때 반드시 지킨다.
 
-- 자동 게시(`work-upload.yml`)는 이제 **edge-tts 가 막히면 Azure 공식 API 로 다시 만든다**
-  (`tools/publish_azure.py`, 같은 현수 목소리 `ko-KR-HyunsuMultilingualNeural`).
-  비밀값 `AZURE_SPEECH_KEY`·`AZURE_SPEECH_REGION` 이 있을 때만 돈다. 무료 등급(F0, 월 50만 자).
-- 둘 다 실패해야 "음성을 못 만들었다"로 실행이 실패한다. 글은 어느 경우에도 올라간다.
-- 손으로 돌릴 때: Actions 의 **'성령사연 Azure 현수 음성 게시'** (편 번호를 적는다.
-  이미 음성이 있는 편을 바꾸려면 `replace` 를 켠다).
-- Melo 음성(`*-melo2.mp3`)은 현수와 목소리가 다르다. Azure 가 되는 지금은 Melo 를 먼저 쓰지 않는다.
+**1순위(메인) Gemini 3.8 Flash-Lite TTS**
+- 모델 `gemini-3.8-flash-lite-tts`, 주소 `https://generativelanguage.googleapis.com/v1beta/interactions`
+  (REST, 머리글 `x-goog-api-key: GEMINI_API_KEY`).
+- 목소리 `ko-kr-storyteller-1`(서울 한국어 남성 내레이터).
+- style "차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독".
+- 열쇠는 Actions 비밀값 `GEMINI_API_KEY`(Google AI Studio 무료 등급). 값은 코드·커밋·로그·문서 어디에도 평문으로 남기지 않는다.
+
+**2순위(예비) 기존 현수 목소리** — edge-tts `ko-KR-HyunsuMultilingualNeural`.
+Gemini 가 실패하면(비밀값 없음, 429/401/403/5xx, 시간 초과) 자동으로 넘어간다.
+
+**제외 Azure Speech** — 무료 체험 구독이 2026-12-16 크레딧 만료로 삭제되어 HTTP 401 이 난다.
+유료(S0)·종량제 구독은 만들지 않는다. `tools/publish_azure.py`·`azure-publish.yml`·`tts-compare.yml` 의 azure 항목은
+지우지 않고 두되, **자동 게시(`work-upload.yml`)에서는 뺐다**(2026-12-25).
+
+**실시간 읽기 금지** — 웹앱(브라우저)에서 Gemini TTS 를 바로 부르지 않는다(키 노출, 무료 등급 하루 약 10회).
+새 글을 게시할 때 미리 만든 `audio/<번호>.mp3` + `audio/sync.json`(문단 시간표) 따라읽기로만 운영한다.
+
+**품질·안전**
+- 만든 mp3 는 `loud16.py --fix-new` 로 -16.0 LUFS 에 맞춘다.
+- 이미 게시된 음성(1~257편)은 따로 말하기 전에는 덮어쓰지 않는다.
+
+**현재 코드 상태(2026-12-25)** — 자동 게시와 '남은 편 음성 만들기'는 아직 **edge-tts 현수만** 쓴다.
+Gemini 는 샘플 시험(`tts-compare.yml` 의 gemini, `tools/tts_compare.py`)까지만 연결돼 있다.
+운영 경로에 Gemini 를 1순위로 넣는 일은 시험이 통과한 뒤에 한다.
 
 ## 음성 만들기 (육성 녹음이 오기 전 임시)
 

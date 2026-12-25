@@ -22,7 +22,7 @@ PARAGRAPHS = [
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('engine', choices=['melo', 'azure', 'gemini'])
-    parser.add_argument('--voice', default='Charon', help='Gemini voice name')
+    parser.add_argument('--voice', default='ko-kr-storyteller-1', help='Gemini voice name')
     parser.add_argument('--output', default='tts-samples')
     parser.add_argument('--story', type=int, help='2026 story number')
     args = parser.parse_args()
@@ -70,10 +70,10 @@ def main():
         frames, times, position, sr = [], [], 0, 24000
         for paragraph in paragraphs:
             body = json.dumps({
-                'model': 'gemini-3.8-flash-tts',
+                'model': 'gemini-3.8-flash-lite-tts',
                 'input': [{'type': 'user_input', 'content': [{
                     'type': 'text', 'text': paragraph,
-                    'annotations': [{'type': 'speech_metadata', 'style': '차분하고 따뜻한 목소리로 천천히 또박또박 낭독'}],
+                    'annotations': [{'type': 'speech_metadata', 'style': '차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독'}],
                 }]}],
                 'response_format': {'type': 'audio'},
                 'generation_config': {'speech_config': [{'voice': args.voice}]},
