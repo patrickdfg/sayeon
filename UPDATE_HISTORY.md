@@ -1,3 +1,6 @@
+## 2026-12-25 성령 말씀 257편 육성 올리기 (소리 -16 LUFS)
+- 257편 육성(7분 17초 m4a)을 볼륨만 -26.3 → -16.0 LUFS 로 올렸다(잡음 제거 없음). 64kbps 모노 48kHz, 샘플 꼭대기 -1.4·참 꼭대기 -1.3 dBFS, 길이 437.54초 그대로. `tools/loud16.py` 로 원본에서 새로 만들었다. `recording-upload/257.m4a` 로 올리고 커밋 글에 `[소리크기]`. 소리는 듣지 못했고 수치로만 확인했다.
+
 ## 2026-12-25 Gemini 3.8 Flash-Lite TTS 운영 연결과 257편 다시 만들기
 - `tools/make_tts.py` 를 **1순위 Gemini 3.8 Flash-Lite TTS**(`gemini-3.8-flash-lite-tts`, `ko-kr-storyteller-1`, style "차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독") → **2순위 기존 현수(edge-tts)** 순서로 고쳤다. `GEMINI_API_KEY` 는 환경변수로만 읽고 편당 한 번만 요청한다. 응답에 문장 시각이 없어 `faster-whisper`(base)+`align.py` 로 문단 시간표를 만들고, 키 없음·401·403·429·5xx·시간 초과·잘림이면 예외 없이 현수로 넘어간다.
 - `work-upload.yml`·`make-tts-all.yml` 에 `GEMINI_API_KEY` 비밀값 연결과 faster-whisper(`1.2.1`, `av<19`) 설치를 넣었다. Azure 단계는 자동 게시에서 이미 빠져 있고(1b5389a), `tools/publish_azure.py`·`azure-publish.yml` 은 그대로 둔다.
