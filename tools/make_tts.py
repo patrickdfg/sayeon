@@ -261,6 +261,11 @@ def synthesize_gemini(entry, text, out):
         if not times:
             print('  %d 편: Gemini 문단 시간표를 맞추지 못했습니다 — 기존 현수(edge-tts)로 넘어갑니다.' % number)
             return None
+        if (times != sorted(times) or any(b <= a for a, b in zip(times, times[1:]))
+                or not all(0 <= x < seconds for x in times)):
+            # 육성 시간표 검사(publish_recording.py)와 같은 기준 — 어긋난 표는 올리지 않고 현수로 넘어간다.
+            print('  %d 편: Gemini 문단 시간표가 어긋났습니다(%s) — 기존 현수(edge-tts)로 넘어갑니다.' % (number, times))
+            return None
         shutil.move(mp3, out)
         print('  %d 편: Gemini 3.8 Flash-Lite TTS (%.0f초, 문단 %d, 글자 %d) → %s'
               % (number, seconds, len(times), chars, out))
