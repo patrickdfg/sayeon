@@ -6,12 +6,12 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `script.hwp` | 원고 |
+| `script.hwp.enc` | 원고를 잠근 것. `python tools/inbox_crypt.py 원고.hwp mal-upload/<묶음>/script.hwp.enc` (malsseum 저장소에서, 암호 필요 없음). 평문 `.hwp` 는 공개 기록에 남으므로 올리지 않는다 |
 | `audio.mp3.part000`, `part001` … | 녹음을 6MB 조각으로 자른 것 |
 | `job.json` | **맨 나중에** 올린다. 올라오면 `mal-upload.yml` 이 깨어난다 |
 
 ```json
-{"hwp": "script.hwp", "parts": ["audio.mp3.part000", "audio.mp3.part001"],
+{"hwp": "script.hwp.enc", "parts": ["audio.mp3.part000", "audio.mp3.part001"],
  "sha256": "<합친 mp3 의 SHA-256>", "size": 12345678,
  "join": false, "replace": false, "no": null, "dry_run": false}
 ```

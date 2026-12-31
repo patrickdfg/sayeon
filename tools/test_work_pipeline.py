@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import inbox_crypt
 import make_tts
 import process_work_upload
 
@@ -23,6 +24,19 @@ class WorkPipelineTests(unittest.TestCase):
         self.assertEqual(
             process_work_upload.paragraphs_from_content(content, 177),
             [['첫 줄', '둘째 줄'], ['마지막']])
+
+    def test_sealed_job_opens_and_hides_text(self):
+        private = inbox_crypt.ec.generate_private_key(inbox_crypt.ec.SECP256R1())
+        text = '첫 줄 원고'.encode('utf-8')
+        blob = inbox_crypt.seal(text, inbox_crypt._pub_bytes(private.public_key()))
+        self.assertNotIn(text, blob)
+        self.assertEqual(inbox_crypt.open_with(blob, private), text)
+        broken = blob[:-1] + bytes([blob[-1] ^ 1])
+        self.assertRaises(ValueError, inbox_crypt.open_with, broken, private)
+
+    @unittest.skipUnless(os.environ.get('SAYEON_PASS'), 'SAYEON_PASS 없음')
+    def test_inbox_key_file_is_a_pair(self):
+        self.assertEqual(inbox_crypt.open_(inbox_crypt.seal(b'ok')), b'ok')
 
     def test_tts_returns_sentence_boundaries(self):
         async def run():

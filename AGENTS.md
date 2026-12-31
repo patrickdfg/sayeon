@@ -81,7 +81,7 @@ Claude Code 에는 `.claude/skills/seongnyeong-sayeon-upload/` 로도 복사해 
 
 ## 모바일 Work에서 성령사연 자동 게시
 
-ChatGPT Work가 `work-upload/<편번호>.json` 작업표를 main에 올리면
+ChatGPT Work가 잠근 작업표 `work-upload/<편번호>.json.enc` 를 main에 올리면
 `.github/workflows/work-upload.yml`이 현수 TTS, 문단 시간표, 데이터 연결과 Pages
 재배포까지 처리한다. 작업표와 모바일에서 쓸 요청문은 `work-upload/README.md`에 있다.
 
@@ -90,10 +90,21 @@ ChatGPT Work가 `work-upload/<편번호>.json` 작업표를 main에 올리면
 - 기존 편을 덮어쓰지 않는다. 의도적인 교체에만 `replace: true`를 쓴다.
 - 성공한 작업표는 자동으로 삭제되고 생성 결과가 main에 커밋된다.
 
+### 원고는 잠가서 올린다 (2027-01-01)
+
+저장소가 공개라 평문 작업표·한글 원고를 올리면 처리 뒤 지워도 git 기록에 남는다. 그래서 **잠근 것만 올린다.**
+
+- 잠그기: `python tools/inbox_crypt.py <저장소 바깥 평문> <낼 파일.enc>`. 공개 열쇠(`inbox-key.json` 의 `pub`)로 잠그므로 암호가 필요 없다. 앱은 `upload/seal.js` 가 같은 일을 한다(두 파일의 형식을 같이 맞춘다). 열쇠를 못 받으면 앱은 올리지 않는다.
+- 풀기: GitHub Actions 만 한다. 푸는 열쇠는 `inbox-key.json` 의 `key` 이고 `SAYEON_PASS` 로 잠겨 있다. **암호를 바꾸면** `python tools/inbox_crypt.py --new-key ../malsseum` 으로 두 저장소 열쇠를 새로 만든다.
+- 푸는 열쇠의 세기는 `SAYEON_PASS` 만큼이다(`sayeon.json.enc` 와 같다). 지금 암호는 짧아서 작정한 사람은 풀 수 있다.
+- 평문 `work-upload/*.json` 은 `.gitignore` 로 막았다. 그래도 올라오면 처리는 하되 경고를 찍는다.
+- 실행 기록(Actions 로그)도 공개다. 원고 글·받아쓴 글을 `print` 하지 않는다.
+- 2027-01-01 이전 평문과, 음성 파일은 그대로 공개돼 있다.
+
 ### 앱에서 올리기 (`/sayeon/upload/`, 2026-10-09)
 
 사용자 요청으로 만든 숨은 화면이다. 설정·탭에는 링크가 없고 주소로만 연다.
-원고를 붙여 넣으면 화면이 GitHub API 로 `work-upload/<번호>.json` 을 main 에 올리고, 위 자동 게시가 이어서 돈다.
+원고를 붙여 넣으면 화면이 잠가서 GitHub API 로 `work-upload/<번호>.json.enc` 를 main 에 올리고, 위 자동 게시가 이어서 돈다.
 
 - 토큰은 GitHub 세부 토큰(sayeon·malsseum 저장소, Contents 읽기·쓰기, Actions 읽기)이며 그 기기 `localStorage.sayeonGhToken` 에만 둔다. 코드·문서·저장소에는 넣지 않는다.
 - 이미 있는 편의 교체(`replace`)는 이 화면에서 지원하지 않는다.

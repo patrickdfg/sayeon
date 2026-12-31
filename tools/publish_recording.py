@@ -111,7 +111,8 @@ def main():
                 print('  시각이 겹치거나 거꾸로인 문단: %s' % ties, flush=True)
                 print('  시간표: %s' % times, flush=True)
             for seg in segments[:3] + segments[-3:]:
-                print('  구간 %.1f~%.1f %s' % (seg['s'], seg['e'], seg['t'][:60]), flush=True)
+                # 실행 기록은 누구나 볼 수 있으므로 받아쓴 글은 찍지 않고 글자 수만 남긴다
+                print('  구간 %.1f~%.1f 글자 %d' % (seg['s'], seg['e'], len(seg['t'])), flush=True)
             failed.append(entry['no'])
             audio.unlink()
             continue

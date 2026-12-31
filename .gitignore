@@ -3,6 +3,7 @@ __pycache__/
 node_modules/
 
 # 잠그기 전 원고·사진은 올리지 않는다 (.enc 만 올린다)
+/work-upload/*.json
 /sayeon.json
 /sayeon2025.json
 /malsseum/malsseum.json

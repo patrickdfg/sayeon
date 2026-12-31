@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'work-upload/*.json'
+      - 'work-upload/*.json.enc'   # 잠근 작업표 (tools/inbox_crypt.py)
+      - 'work-upload/*.json'       # 평문도 받지만 공개 기록에 남는다고 경고한다
   workflow_dispatch:
 
 permissions:
@@ -78,6 +79,7 @@ jobs:
       # 사이트에 새 원고가 올라간 것을 확인하고 보내며, 같은 편은 두 번 보내지 않는다.
       # 비밀값이 없으면 건너뛴다.
       - name: 새 사연 알림 보내기
+        if: steps.process.outputs.published == '1'   # 시험 실행(dry_run)은 알리지 않는다
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}

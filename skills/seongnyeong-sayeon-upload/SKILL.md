@@ -18,7 +18,7 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 
 | 일 | 저장소 | 올리는 것 | 상세 |
 | --- | --- | --- | --- |
-| A. 글 등록 | sayeon | `work-upload/<N>.json` | 아래 |
+| A. 글 등록 | sayeon | `work-upload/<N>.json.enc` (잠근 것) | 아래 |
 | B. 육성 올리기 | sayeon | `recording-upload/<N>.m4a` | `references/recording.md` |
 | C. 말씀(수요·주일) | malsseum | `mal-upload/<묶음>/` | `references/malsseum.md` |
 | D. 소리 크기 | 둘 다 | — | `references/loudness.md` |
@@ -27,7 +27,7 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 
 사용자가 "2026년 성령 말씀 N …" 으로 원고를 주면 이렇게 한다.
 
-1. 편 번호 N 확인. 이미 있는 편이면(`audio/N.mp3` 또는 `work-upload/N.json` 존재, 최근 커밋 글) 덮어쓰지 말고 묻는다. 번호가 요청과 원고에서 다르면 추측하지 않는다.
+1. 편 번호 N 확인. 이미 있는 편이면(`audio/N.mp3` 또는 `work-upload/N.json.enc` 존재, 최근 커밋 글) 덮어쓰지 말고 묻는다. 번호가 요청과 원고에서 다르면 추측하지 않는다.
 2. 작업표를 만든다. 첫 줄 `2026년 성령 말씀 N` 은 제목 줄이라 `content` 에서 뺀다.
 
 ```json
@@ -42,8 +42,8 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 
 3. **문단 규칙** — 원고의 빈 줄이 문단 경계, 빈 줄 없이 이어진 줄은 한 문단 안의 줄이다. 줄 순서·줄바꿈·맞춤법·문장부호를 고치지 않는다. 줄 끝은 LF.
    붙여넣은 글은 줄바꿈이 뭉개질 수 있다. PDF 로 받으면 원래 줄 나눔이 보이니 그쪽이 정확하다(쪽이 바뀌는 곳의 문단 경계는 `references/recording.md` 의 '쪽 경계').
-4. `python skills/seongnyeong-sayeon-upload/scripts/validate_job.py work-upload/N.json` 로 검사한다.
-5. 새 파일로 main 에 커밋·푸시한다. 커밋 글 예 `성령 말씀 213편 원고 등록`.
+4. 평문 작업표 `N.json` 은 **저장소 바깥 임시 폴더**에 만들고 `python skills/seongnyeong-sayeon-upload/scripts/validate_job.py <임시>/N.json` 로 검사한다.
+5. **잠가서 올린다(2027-01-01).** `python tools/inbox_crypt.py <임시>/N.json work-upload/N.json.enc` (암호 필요 없음, `cryptography` 필요). 저장소가 공개라 평문을 올리면 지워도 git 기록에 남는다. `.enc` 만 새 파일로 main 에 커밋·푸시한다. 커밋 글·보고에 원고 내용을 적지 않는다. 커밋 글 예 `성령 말씀 213편 원고 등록`.
 6. 로봇(`work-upload.yml`)이 이어서 한다 — 글 추가 → 음성 `audio/N.mp3`(1순위 Gemini 3.8 Flash-Lite TTS `ko-kr-storyteller-1`, 안 되면 현수 edge-tts) → **-16 LUFS 자동** → 문단 시간표(`audio/sync.json`) → Pages 재배포 → **새 사연 알림 자동 발송**(마지막 단계, 사용자 기기에 실제로 나간다). 작업표는 처리 뒤 지워진다.
 7. 확인. 워크플로 success, 작업표 삭제, `audio/N.mp3` 생김, Pages 배포 success. 실패하면 핵심 로그 원인만 보고하고 우회하지 않는다.
 

@@ -124,6 +124,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
 </main>
 
 <script src="../crypt.js"></script>
+<script src="seal.js?v=1"></script>
 <script>
 (function () {
   var OWNER = 'patrickdfg', BRANCH = 'main';
@@ -209,8 +210,9 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
   $('tabMal').onclick = function () { selectTab('mal'); };
 
   /* ---------- 공통: 파일 올리기, 작업 지켜보기 ---------- */
-  function b64Text(str) {
-    var bytes = new TextEncoder().encode(str), bin = '', i;
+  function utf8(str) { return new TextEncoder().encode(str); }
+  function b64Bytes(bytes) {
+    var bin = '', i;
     for (i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(bin);
   }
@@ -401,8 +403,11 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     if (!m.recOnly) {
       var job = { category: 'sayeon', year: 2026, no: no, title: $('title').value.trim(),
                   content: $('text').value.replace(/\r\n?/g, '\n').replace(/\s+$/, '') };
-      first = putFile('sayeon', 'work-upload/' + no + '.json', b64Text(JSON.stringify(job, null, 1) + '\n'),
-              '성령말씀 ' + no + ' 작업표 추가 (앱에서 올림)').then(function (res) {
+      // 저장소가 공개라 평문은 지워도 기록에 남는다. 잠근 것만 올린다.
+      first = SaSeal.seal(utf8(JSON.stringify(job, null, 1) + '\n')).then(function (sealed) {
+        return putFile('sayeon', 'work-upload/' + no + '.json.enc', b64Bytes(sealed),
+              '성령말씀 ' + no + ' 작업표 추가 (앱에서 올림)');
+      }).then(function (res) {
         known.push(no);
         return watch('sayeon', 'work-upload.yml', res.commit.sha, 'sendMsg', {
           maxTries: 240, every: 5000, running: '음성·시간표를 만드는 중…',
@@ -475,16 +480,16 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     if (!confirm('원고 ' + h.name + ' 와 녹음 ' + mb(a.size) + ' 를 올립니다. 올리면 바로 게시됩니다.' + (DRY ? '\n(시험 실행: 자료에 넣지 않고 검사만 합니다)' : '') + '\n계속할까요?')) return;
     malBusy = true; malRefresh(); bar(0); say('malMsg', '준비하는 중…');
     var dir = 'mal-upload/' + stamp();
-    var job = { hwp: 'script.hwp', parts: [], join: $('join').checked, replace: false, no: null, dry_run: DRY };
+    var job = { hwp: 'script.hwp.enc', parts: [], join: $('join').checked, replace: false, no: null, dry_run: DRY };
     var total = partCount + 2, doneCount = 0;
     function tick(text) { doneCount++; bar(doneCount / total); say('malMsg', text); }
 
     Promise.all([a.arrayBuffer().then(sha256Hex), h.arrayBuffer()]).then(function (r) {
       job.sha256 = r[0]; job.size = a.size;
       say('malMsg', '원고를 올리는 중…');
-      return b64Blob(h);
-    }).then(function (hb) {
-      return putFile('mal', dir + '/script.hwp', hb, '말씀 원고 올림 (앱)');
+      return SaSeal.seal(r[1]);
+    }).then(function (sealed) {
+      return putFile('mal', dir + '/script.hwp.enc', b64Bytes(sealed), '말씀 원고 올림 (앱)');
     }).then(function () {
       tick('원고를 올렸습니다. 녹음을 올리는 중…');
       var chain = Promise.resolve();
@@ -502,7 +507,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
       return chain;
     }).then(function () {
       say('malMsg', '작업표를 올리는 중…');
-      return putFile('mal', dir + '/job.json', b64Text(JSON.stringify(job, null, 1) + '\n'), '말씀 작업표 (앱)');
+      return putFile('mal', dir + '/job.json', b64Bytes(utf8(JSON.stringify(job, null, 1) + '\n')), '말씀 작업표 (앱)');
     }).then(function (res) {
       tick('올렸습니다. 자동 게시를 기다리는 중…');
       return watch('mal', 'mal-upload.yml', res.commit.sha, 'malMsg', {

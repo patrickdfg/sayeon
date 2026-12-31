@@ -3,8 +3,16 @@
 모바일 ChatGPT의 **Work**에서 이 저장소를 연 뒤 원고 파일을 첨부하고 아래처럼
 요청한다.
 
-> AGENTS.md를 읽고 첨부한 성령사연 원고를 `work-upload/<편번호>.json` 작업표로
-> 만들어 main에 커밋·푸시해 줘. 원고의 빈 줄은 문단 경계로 보존해 줘.
+> AGENTS.md를 읽고 첨부한 성령사연 원고로 작업표를 만들고,
+> `tools/inbox_crypt.py` 로 잠근 `work-upload/<편번호>.json.enc` 만 main에 커밋·푸시해 줘. 원고의 빈 줄은 문단 경계로 보존해 줘.
+
+저장소가 공개라 평문 작업표를 올리면 지운 뒤에도 git 기록에 남는다. 작업표는 저장소
+바깥에 만들어 아래처럼 잠근 것만 올린다(암호 필요 없음). 못 돌리는 환경이면
+`/sayeon/upload/` 앱으로 올린다(앱은 저절로 잠근다).
+
+```
+python tools/inbox_crypt.py <임시>/162.json work-upload/162.json.enc
+```
 
 Work가 작업표 하나를 올리면 GitHub Actions가 자동으로 다음을 처리한다.
 

@@ -11,6 +11,7 @@ import re
 import sys
 
 import crypt
+import inbox_crypt
 import make_tts
 
 
@@ -65,8 +66,10 @@ def normalize_paragraphs(value):
 
 
 def load_job(path):
-    with io.open(path, encoding='utf-8-sig') as stream:
-        job = json.load(stream)
+    if not path.endswith('.enc'):
+        print('::warning::%s 는 잠그지 않은 원고라 공개 기록에 남습니다. 올리기 앱이나 '
+              'tools/inbox_crypt.py 로 잠가서 올려 주세요.' % os.path.basename(path))
+    job = json.loads(inbox_crypt.read(path).decode('utf-8-sig'))
     if job.get('category', 'sayeon') != 'sayeon':
         raise ValueError('현재 자동 업로드는 성령사연(category: sayeon)만 지원합니다.')
     if int(job.get('year', 2026)) != 2026:
@@ -122,6 +125,7 @@ async def process(path):
         print('검사 완료: %s (게시하지 않음)' % os.path.basename(path))
         return
     install_entry(entry, replace)
+    set_output('published', '1')
     try:
         await make_tts.main([str(entry['no'])])
     except Exception as error:
@@ -138,9 +142,10 @@ async def process(path):
 
 
 async def main(paths):
-    paths = paths or sorted(glob.glob(os.path.join(INBOX, '*.json')))
+    paths = paths or sorted(glob.glob(os.path.join(INBOX, '*.json')) +
+                            glob.glob(os.path.join(INBOX, '*.json.enc')))
     if not paths:
-        raise SystemExit('처리할 work-upload/*.json 파일이 없습니다.')
+        raise SystemExit('처리할 work-upload/*.json.enc 파일이 없습니다.')
     for path in paths:
         full_path = path if os.path.isabs(path) else os.path.join(REPO, path)
         await process(full_path)

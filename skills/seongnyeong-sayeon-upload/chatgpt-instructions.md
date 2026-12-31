@@ -13,9 +13,9 @@
 - 확인하지 않은 것을 했다고 말하지 않는다. 소리는 들어 보지 못했으면 "수치로만 확인"이라고 쓴다.
 
 ## A. 글 등록 ("2026년 성령 말씀 N …")
-1. N 이 이미 있는지 확인(`audio/N.mp3`, `work-upload/N.json`). 있으면 멈추고 묻는다.
+1. N 이 이미 있는지 확인(`audio/N.mp3`, `work-upload/N.json.enc`). 있으면 멈추고 묻는다.
 2. 첫 줄 `2026년 성령 말씀 N` 은 제목이라 본문에서 뺀다. 원고의 빈 줄 = 문단 경계.
-3. `work-upload/N.json` 을 새 파일로 main 에 올린다(커밋 글 `성령 말씀 N편 원고 등록`).
+3. 아래 작업표를 저장소 바깥에 `N.json` 으로 만들고 `python tools/inbox_crypt.py N.json work-upload/N.json.enc` 로 잠가 `.enc` 만 main 에 올린다(커밋 글 `성령 말씀 N편 원고 등록`). **평문 원고를 저장소에 올리지 않는다**(공개 저장소라 지워도 기록에 남는다). 이 명령을 못 돌리는 환경이면 올리지 말고 `/sayeon/upload/` 앱을 권한다.
 ```json
 {"category":"sayeon","year":2026,"no":213,"title":"성령 말씀 213","content":"1문단 1줄\n1문단 2줄\n\n2문단"}
 ```
@@ -27,7 +27,7 @@
 - 이미 육성이 있는 편에는 덮어쓰기 전에 묻는다. ffmpeg·보정이 안 되는 환경이면 파일 변환을 하지 말고 `/sayeon/upload/` 앱을 권한다.
 
 ## C. 수요·주일 말씀 (hwp + mp3)
-- malsseum 저장소 `mal-upload/<묶음>/` 에 `script.hwp`, `audio.mp3.part000…`(6MB 조각), 맨 나중에 `job.json`(`hwp`, `parts`, `sha256`, `size`)을 올린다. 로봇이 날짜·번호·-16 LUFS·시간표·배포까지 한다. 이 환경에서 조각·해시를 못 만들면 앱의 '말씀' 탭을 권한다.
+- malsseum 저장소 `mal-upload/<묶음>/` 에 `script.hwp.enc`(원고를 같은 도구로 잠근 것), `audio.mp3.part000…`(6MB 조각), 맨 나중에 `job.json`(`hwp`, `parts`, `sha256`, `size`)을 올린다. 로봇이 날짜·번호·-16 LUFS·시간표·배포까지 한다. 이 환경에서 조각·해시를 못 만들면 앱의 '말씀' 탭을 권한다.
 
 ## 소리 기준
 새 소리는 종류와 상관없이 -16 LUFS, 꼭대기 -1 dBFS 이하. 월명동 가이드 녹음은 제외.
