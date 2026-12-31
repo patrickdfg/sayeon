@@ -87,28 +87,38 @@ def main(args):
         print('알림 비밀값(VAPID_PRIVATE_KEY, PUSH_TOKEN)이 없어 알림은 건너뜀')
         return
 
+    # 2027년부터는 자료가 해마다 다른 저장소에 있다. --year 2027 이면 이미 배포된 사이트의 자료를 읽는다.
+    year = args[args.index('--year') + 1] if '--year' in args else None
     test = '--test' in args
     if test:
         no = 'test'
         payload = {'title': '알림 시험', 'body': '새 사연 알림이 잘 옵니다.',
                    'url': '/sayeon/', 'tag': 'sayeon-test'}
     else:
-        data = crypt.read_json(os.path.join(crypt.REPO, 'sayeon.json'))
+        if year:
+            with urllib.request.urlopen('https://patrickdfg.github.io/sayeon%d/sayeon.json.enc?v=%d' % (int(year), time.time()), timeout=60) as r:
+                data = json.loads(crypt.open_(r.read()).decode('utf-8'))
+        else:
+            data = crypt.read_json(os.path.join(crypt.REPO, 'sayeon.json'))
+            wait_for_pages()
+        key = (year + '-%s') if year else '%s'          # 편 번호가 해마다 1부터라 보낸 기록도 해마다 따로 둔다
         last = max(data, key=lambda e: e['no'])
-        wait_for_pages()
         # 보통은 가장 최신 편을 보낸다. 다만 그 편을 이미 보냈으면(예: 252편 뒤에 251편 원고가
         # 올라온 경우) 최근 5편 안에서 아직 안 보낸 편 하나만 골라 보낸다. 한 번에 한 편만 보낸다.
         entry = None
         for candidate in sorted(data, key=lambda e: e['no'], reverse=True)[:5]:
-            if rpc('push_claim', {'p_token': token, 'p_item_no': str(candidate['no'])}):
+            if rpc('push_claim', {'p_token': token, 'p_item_no': key % candidate['no']}):
                 entry = candidate
                 break
         if entry is None:
             print('%s편 알림은 이미 보냈음 — 건너뜀' % last['no'])
+            if os.environ.get('GITHUB_OUTPUT'):
+                with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                    out.write('done=1\n')
             return
         no = str(entry['no'])
-        payload = {'title': '새 성령 사연', 'body': '%s 이(가) 올라왔습니다' % entry['title'],
-                   'url': '/sayeon/#n=' + urllib.parse.quote(no), 'tag': 'sayeon-' + no}
+        payload = {'title': '새 성령 사연', 'body': '%s%s 이(가) 올라왔습니다' % (year + '년 ' if year else '', entry['title']),
+                   'url': '/sayeon/#y=%s&n=%s' % (year or '2026', urllib.parse.quote(no)), 'tag': 'sayeon-' + key % no}
 
     subs = rpc('push_list', {'p_token': token}) or []
     sent = gone = failed = 0

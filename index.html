@@ -42,7 +42,7 @@
 })();
 </script>
 <meta name="apple-mobile-web-app-title" content="성령말씀">
-<title>2026년 성령말씀</title>
+<title>2027년 성령말씀</title>
 <style>
   :root {
     --bg: #1b2018;
@@ -441,11 +441,12 @@
     <button type="button" class="gearbtn" id="opensettings" aria-label="설정">⚙</button>
   </nav>
   <nav class="tabs" id="yearTabs">
-    <button type="button" class="tab on" id="yearBtn2026" data-year="2026">2026</button>
+    <button type="button" class="tab on" id="yearBtn2027" data-year="2027">2027</button>
+    <button type="button" class="tab" id="yearBtn2026" data-year="2026">2026</button>
     <button type="button" class="tab" id="yearBtn2025" data-year="2025">2025</button>
   </nav>
   <div class="headrow">
-    <h1 class="head" id="pageHead">2026년 성령말씀</h1>
+    <h1 class="head" id="pageHead">2027년 성령말씀</h1>
   </div>
   <div class="topbar">
     <button class="topbtn" id="openlist">📋 목록</button>
@@ -596,14 +597,19 @@
    }
 */
 var SAYEON = [];
-var YEAR_URLS = { "2026": "sayeon.json", "2025": "sayeon2025.json" };
-var currentYear = "2026";
+// 2027년부터는 용량 때문에 해마다 저장소를 나눈다. YEAR_BASE 는 그 해 음성·사진·시간표가 있는 곳(없으면 이 저장소).
+var YEAR_URLS = { "2027": "/sayeon2027/sayeon.json", "2026": "sayeon.json", "2025": "sayeon2025.json" };
+var YEAR_BASE = { "2027": "/sayeon2027/" };
+var currentYear = "2027";
 var DATA_URL = YEAR_URLS[currentYear];
+function yearFile(path) { return (YEAR_BASE[currentYear] || "") + path; }
 SayeonAnalytics.trackSectionVisit("sayeon");
 // 다른 페이지 검색 결과에서 #y=2025 로 넘어오면 그 해 자료로 시작한다
 (function () {
   var m = (location.hash || "").match(/[#&]y=(\d{4})/);
-  if (m && YEAR_URLS[m[1]]) { currentYear = m[1]; DATA_URL = YEAR_URLS[currentYear]; }
+  // 연도 없이 편 번호만 있는 주소(#n=264)는 2026년까지의 알림·공유 주소다
+  var y = m ? m[1] : (/[#&]n=/.test(location.hash || "") ? "2026" : null);
+  if (y && YEAR_URLS[y]) { currentYear = y; DATA_URL = YEAR_URLS[y]; }
 })();
 
 /* ===== 설정 =====
@@ -918,7 +924,7 @@ function render(keepSpeaking) {
       var im = document.createElement("img");
       im.alt = "";
       pics.appendChild(im);
-      SaCrypt.blobURL(src).then(function (u) { im.src = u; im.className = "on"; })
+      SaCrypt.blobURL(yearFile(src)).then(function (u) { im.src = u; im.className = "on"; })
         .catch(function () { im.alt = "사진을 불러오지 못했습니다"; });
     });
     if (pics.firstChild) body.appendChild(pics);
@@ -1072,7 +1078,7 @@ function updateMediaSession(playing) {
     var s = SAYEON[idx];
     navigator.mediaSession.metadata = new MediaMetadata({
       title: s.title || "",
-      artist: "2026년 성령말씀"
+      artist: currentYear + "년 성령말씀"
     });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     navigator.mediaSession.setActionHandler("play", function () { if (!speaking) startSpeak(true); });
@@ -1133,16 +1139,17 @@ function advanceOrStop(completed) {
    녹음마다 '몇 초에 어느 문단을 읽는지'를 audio/sync.json 에 미리 넣어 두었다.
    (녹음을 받아쓴 뒤 원고에 시간을 맞춰 붙여 만든 것이다)
    재생 위치를 보고 지금 읽고 있는 문단을 짚어 주며 따라 내려간다. */
-var SYNC = null, syncTimes = null, syncPi = -1;
+var SYNC = null, syncTimes = null, syncPi = -1, syncYear = null;
 
 function loadSync() {
-  if (SYNC !== null) return;
+  if (syncYear === currentYear) return;
+  var year = syncYear = currentYear;   // 파일 이름(1.mp3)이 해마다 겹치므로 시간표도 해마다 따로 받는다
   SYNC = {};
   var xhr = new XMLHttpRequest();
   // 편을 새로 넣으면 시간 자료도 같이 바뀌므로, 캐시된 옛 파일을 쓰지 않게 한다
-  xhr.open("GET", "audio/sync.json?v=" + (new Date()).getTime(), true);
+  xhr.open("GET", yearFile("audio/sync.json") + "?v=" + (new Date()).getTime(), true);
   xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
+    if (xhr.readyState !== 4 || year !== syncYear) return;
     try { SYNC = JSON.parse(xhr.responseText) || {}; } catch (e) { SYNC = {}; }
   };
   try { xhr.send(null); } catch (e) {}
@@ -1261,7 +1268,7 @@ function playAudioNow(s) {
   // 교체한 음성만 버전을 붙여 새 파일을 확실히 받게 한다.
   var audioVersions = { "2026_159": "2", "2026_163": "6" };
   var audioVersion = audioVersions[currentYear + "_" + numOf(s, idx)];
-  audioSrc = audioFor(s) + (audioVersion ? "?v=" + audioVersion : "");
+  audioSrc = yearFile(audioFor(s)) + (audioVersion ? "?v=" + audioVersion : "");
   audioActive = true; audioRetry = 0; audioLastT = audioResumeT = pendingStart || 0; audioLastMove = Date.now();
   player.src = audioSrc;
   player.playbackRate = fileRate(s);
@@ -1584,6 +1591,8 @@ $("psTimer").onclick = function () {
 /* ===== 검색 ===== */
 /* 어느 페이지에서든 세 카테고리를 모두 찾는다 */
 var SEARCH_SOURCES = [
+  { label: "성령사연", kind: "sayeon", url: "/sayeon2027/sayeon.json", base: "", year: "2027",
+    local: function () { return currentYear === "2027" ? SAYEON : null; } },
   { label: "성령사연", kind: "sayeon", url: "sayeon.json", base: "", year: "2026",
     local: function () { return currentYear === "2026" ? SAYEON : null; } },
   { label: "성령사연", kind: "sayeon", url: "sayeon2025.json", base: "", year: "2025",
@@ -1624,6 +1633,7 @@ function jumpToNo(no) {
   return false;
 }
 function jumpToHashItem() {
+  if ((hashParam("y") || "2026") !== currentYear) return false;   // 주소의 편 번호는 그 해에만 쓴다
   var q = hashParam("q");
   if (q) findQuery = q;
   var no = hashParam("n");
@@ -1733,7 +1743,7 @@ function gotoFind(n) {
 }
 
 /* ===== 통합 검색 =====
-   성령사연(2026·2025) · 월명동 · 말씀을 한 번에 찾는다.
+   성령사연(2027·2026·2025) · 월명동 · 말씀을 한 번에 찾는다.
    각 카테고리의 원본 파일을 그때그때 받아서 찾으므로, 사연을 더 넣어도 여기는 손댈 것이 없다.
    월명동도 사진을 파일로 따로 두어 stones/stones.json 은 200KB 뿐이라,
    그 원본을 그대로 받아 쓴다. 따로 만들어 둘 검색용 파일이 없다. */
@@ -2041,19 +2051,23 @@ function switchYear(year) {
   stopSpeak();
   currentYear = year;
   DATA_URL = YEAR_URLS[year];
-  $("yearBtn2026").className = "tab" + (year === "2026" ? " on" : "");
-  $("yearBtn2025").className = "tab" + (year === "2025" ? " on" : "");
-  $("pageHead").textContent = year + "년 성령말씀";
-  document.title = year + "년 성령말씀";
+  showYear();
   SAYEON = [];
+  loadSync();
   loadData();
 }
-$("yearBtn2026").onclick = function () { switchYear("2026"); };
-$("yearBtn2025").onclick = function () { switchYear("2025"); };
+function showYear() {
+  Object.keys(YEAR_URLS).forEach(function (y) { $("yearBtn" + y).className = "tab" + (y === currentYear ? " on" : ""); });
+  $("pageHead").textContent = document.title = currentYear + "년 성령말씀";
+}
+Object.keys(YEAR_URLS).forEach(function (y) { $("yearBtn" + y).onclick = function () { switchYear(y); }; });
+showYear();   // 주소로 다른 해를 열었을 때도 제목과 단추를 맞춘다
 
 function loadData() {
   $("total").textContent = "불러오는 중…";
+  var year = currentYear;
   SaCrypt.json(DATA_URL).then(function (list) {
+    if (year !== currentYear) return;   // 받는 사이에 다른 해로 바꿨다
     SAYEON = list || [];
     if (!SAYEON.length) { showLoadError("(내용이 비어 있음)"); return; }
     idx = SAYEON.length - 1;
@@ -2061,7 +2075,7 @@ function loadData() {
     else jumpToHashItem();
     buildList();
     render();
-  }).catch(function () { showLoadError("(읽지 못했습니다)"); });
+  }).catch(function () { if (year === currentYear) showLoadError("(읽지 못했습니다)"); });
 }
 
 

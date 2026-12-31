@@ -17,6 +17,18 @@ import make_tts
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INBOX = os.path.join(REPO, 'work-upload')
+
+
+def repo_year():
+    """이 저장소가 맡은 해. 해마다 저장소를 나누며(sayeon2027 …) 그 저장소에는 year.txt 가 있다. 없으면 2026."""
+    path = os.path.join(REPO, 'year.txt')
+    if not os.path.exists(path):
+        return 2026
+    with io.open(path, encoding='utf-8') as stream:
+        return int(stream.read().strip())
+
+
+YEAR = repo_year()
 SAYEON = os.path.join(REPO, 'sayeon.json')   # 실제 파일은 sayeon.json.enc (잠겨 있다)
 
 
@@ -36,7 +48,7 @@ def paragraphs_from_content(content, number):
     lines = [clean_line(line) for line in str(content).splitlines()]
     while lines and not lines[0].strip():
         lines.pop(0)
-    if lines and re.fullmatch(r'(?:2026년\s*)?성령\s*(?:사연|말씀)\s*%d' % number,
+    if lines and re.fullmatch(r'(?:20\d\d년\s*)?성령\s*(?:사연|말씀)\s*%d' % number,
                               lines[0].strip()):
         lines.pop(0)
     paragraphs = []
@@ -72,8 +84,8 @@ def load_job(path):
     job = json.loads(inbox_crypt.read(path).decode('utf-8-sig'))
     if job.get('category', 'sayeon') != 'sayeon':
         raise ValueError('현재 자동 업로드는 성령사연(category: sayeon)만 지원합니다.')
-    if int(job.get('year', 2026)) != 2026:
-        raise ValueError('현재 자동 업로드는 2026년 성령사연만 지원합니다.')
+    if int(job.get('year', 2026)) != YEAR:
+        raise ValueError('이 저장소는 %d년 성령사연만 받습니다. 작업표의 year 는 %s 입니다.' % (YEAR, job.get('year', 2026)))
     number = int(job['no'])
     if number < 1:
         raise ValueError('no는 1 이상의 편 번호여야 합니다.')

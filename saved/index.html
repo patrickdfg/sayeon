@@ -192,13 +192,13 @@ function buildGroup(title, entries) {
   return html;
 }
 
-var SAYEON2026 = null, SAYEON2025 = null, STONES = null, MALSSEUM = null;
+var SAYEON2027 = null, SAYEON2026 = null, SAYEON2025 = null, STONES = null, MALSSEUM = null;
 
 function render() {
   var keys = scanKeys();
   var html = "", totalCount = 0;
 
-  [["2026", SAYEON2026], ["2025", SAYEON2025]].forEach(function (pair) {
+  [["2027", SAYEON2027], ["2026", SAYEON2026], ["2025", SAYEON2025]].forEach(function (pair) {
     var year = pair[0], data = pair[1];
     var byNo = keys.sayeon[year];
     if (!byNo || !data) return;
@@ -263,6 +263,7 @@ function render() {
 
 function loadNeeded(keys) {
   var jobs = [];
+  if (keys.sayeon["2027"]) jobs.push(SaCrypt.json("/sayeon2027/sayeon.json").then(function (d) { SAYEON2027 = d; }));
   if (keys.sayeon["2026"]) jobs.push(SaCrypt.json("sayeon.json").then(function (d) { SAYEON2026 = d; }));
   if (keys.sayeon["2025"]) jobs.push(SaCrypt.json("sayeon2025.json").then(function (d) { SAYEON2025 = d; }));
   if (Object.keys(keys.stones).length) jobs.push(SaCrypt.json("stones/stones.json").then(function (d) { STONES = d; }));

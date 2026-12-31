@@ -38,8 +38,8 @@ def validate(path: pathlib.Path, allow_replace: bool) -> dict:
 
     if job["category"] != "sayeon":
         fail('category는 "sayeon"이어야 합니다.')
-    if job["year"] != 2026:
-        fail("현재 자동 게시 대상 year는 2026입니다.")
+    if job["year"] not in (2026, 2027):
+        fail("year는 2026(sayeon 저장소) 또는 2027(sayeon2027 저장소)이어야 합니다.")
     if isinstance(job["no"], bool) or not isinstance(job["no"], int) or job["no"] <= 0:
         fail("no는 양의 정수여야 합니다.")
 
@@ -80,7 +80,7 @@ def main() -> int:
 
     paragraphs = job["content"].count("\n\n") + 1
     lines = job["content"].count("\n") + 1
-    print(f"검사 통과: {job['no']}편, {paragraphs}문단, {lines}줄")
+    print(f"검사 통과: {job['year']}년 {job['no']}편, {paragraphs}문단, {lines}줄")
     return 0
 
 

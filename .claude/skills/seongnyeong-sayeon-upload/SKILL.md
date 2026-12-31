@@ -16,6 +16,8 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 4. **비밀번호(`SAYEON_PASS`)를 채팅·코드·문서·커밋에 쓰지 않는다.** 자동 게시는 저장소 비밀값으로 돌고, 로컬에서 잠긴 자료를 열어야 할 때만 환경변수로 받는다.
 5. 올리기 전에 `git pull`(사용자가 다른 기기에서도 올린다). 강제 푸시·기존 파일 덮어쓰기 금지. main 에 올린다(PR 은 요청할 때만).
 
+**연도별 저장소(2027-01-01)** — 2027년 글·육성은 `patrickdfg/sayeon2027`, 2026년 것은 `patrickdfg/sayeon` 에 올린다. 폴더와 파일 이름은 같고 편 번호는 해마다 1부터다. 아래의 'sayeon' 은 그 해 저장소로 읽는다. 원고에 연도가 없으면 묻는다.
+
 | 일 | 저장소 | 올리는 것 | 상세 |
 | --- | --- | --- | --- |
 | A. 글 등록 | sayeon | `work-upload/<N>.json.enc` (잠근 것) | 아래 |
@@ -28,14 +30,14 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 사용자가 "2026년 성령 말씀 N …" 으로 원고를 주면 이렇게 한다.
 
 1. 편 번호 N 확인. 이미 있는 편이면(`audio/N.mp3` 또는 `work-upload/N.json.enc` 존재, 최근 커밋 글) 덮어쓰지 말고 묻는다. 번호가 요청과 원고에서 다르면 추측하지 않는다.
-2. 작업표를 만든다. 첫 줄 `2026년 성령 말씀 N` 은 제목 줄이라 `content` 에서 뺀다.
+2. 작업표를 만든다. 첫 줄 `2027년 성령 말씀 N` 은 제목 줄이라 `content` 에서 뺀다.
 
 ```json
 {
   "category": "sayeon",
-  "year": 2026,
-  "no": 213,
-  "title": "성령 말씀 213",
+  "year": 2027,
+  "no": 2,
+  "title": "성령 말씀 2",
   "content": "첫 문단 첫 줄\n첫 문단 둘째 줄\n\n둘째 문단"
 }
 ```
@@ -44,7 +46,7 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
    붙여넣은 글은 줄바꿈이 뭉개질 수 있다. PDF 로 받으면 원래 줄 나눔이 보이니 그쪽이 정확하다(쪽이 바뀌는 곳의 문단 경계는 `references/recording.md` 의 '쪽 경계').
 4. 평문 작업표 `N.json` 은 **저장소 바깥 임시 폴더**에 만들고 `python skills/seongnyeong-sayeon-upload/scripts/validate_job.py <임시>/N.json` 로 검사한다.
 5. **잠가서 올린다(2027-01-01).** `python tools/inbox_crypt.py <임시>/N.json work-upload/N.json.enc` (암호 필요 없음, `cryptography` 필요). 저장소가 공개라 평문을 올리면 지워도 git 기록에 남는다. `.enc` 만 새 파일로 main 에 커밋·푸시한다. 커밋 글·보고에 원고 내용을 적지 않는다. 커밋 글 예 `성령 말씀 213편 원고 등록`.
-6. 로봇(`work-upload.yml`)이 이어서 한다 — 글 추가 → 음성 `audio/N.mp3`(1순위 Gemini 3.8 Flash-Lite TTS `ko-kr-storyteller-1`, 안 되면 현수 edge-tts) → **-16 LUFS 자동** → 문단 시간표(`audio/sync.json`) → Pages 재배포 → **새 사연 알림 자동 발송**(마지막 단계, 사용자 기기에 실제로 나간다). 작업표는 처리 뒤 지워진다.
+6. 로봇(`work-upload.yml`)이 이어서 한다 — 글 추가 → 음성 `audio/N.mp3`(1순위 Gemini 3.8 Flash-Lite TTS `ko-kr-storyteller-1`, 안 되면 현수 edge-tts) → **-16 LUFS 자동** → 문단 시간표(`audio/sync.json`) → Pages 재배포 → **새 사연 알림 자동 발송**(사용자 기기에 실제로 나간다. 2027년 편은 sayeon 저장소의 `push-notify-2027.yml` 이 15분마다 보고 보내므로 조금 늦다). 작업표는 처리 뒤 지워진다.
 7. 확인. 워크플로 success, 작업표 삭제, `audio/N.mp3` 생김, Pages 배포 success. 실패하면 핵심 로그 원인만 보고하고 우회하지 않는다.
 
 - **음성 단계가 실패하면(2026-11-28, 228편)** 글은 이미 게시돼 있고 알림도 음성 없이 나간다. 우회하지 말고 `work-upload/tts/request.json` 에 `{"number": <편번호>}` 를 올려 '성령사연 남은 편 음성 만들기'를 한 번 다시 돌린다(매일 한국 시간 06:17 에 자동 재시도도 있다). 봇이 이 파일을 지우는 커밋이 이 워크플로를 한 번 더 깨우지만, 2026-12-06 부터는 요청 파일이 없는 푸시는 아무것도 하지 않도록 막아 두었다(예전에는 `--all`로 돌아 옛 편 40편을 만들려 했다). 만든 mp3 는 이제 워크플로가 -16 으로 맞춘다. Gemini 3.8 Flash-Lite TTS 가 안 되면(키 없음·401·403·429·5xx·시간 초과·응답 잘림) 저절로 현수(edge-tts)로 넘어가고, 둘 다 실패해야 실행이 실패한다. Azure Speech 는 무료 체험 만료(2026-12-16)로 자동 게시에서 뺐다(`tools/publish_azure.py`·`azure-publish.yml` 파일만 보존). 만들어진 mp3 가 -16 이 아니면 `python tools/loud16.py --fix audio/<번호>.mp3` 로 맞춘다.

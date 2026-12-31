@@ -85,17 +85,27 @@ ChatGPT Work가 잠근 작업표 `work-upload/<편번호>.json.enc` 를 main에 
 `.github/workflows/work-upload.yml`이 현수 TTS, 문단 시간표, 데이터 연결과 Pages
 재배포까지 처리한다. 작업표와 모바일에서 쓸 요청문은 `work-upload/README.md`에 있다.
 
-- 현재 대상은 2026년 성령사연이다.
+- 이 저장소는 2026년 성령사연만 받는다. 2027년 것은 `sayeon2027` 저장소에 올린다.
 - Work는 원고의 빈 줄을 문단 경계로 보존해야 한다.
 - 기존 편을 덮어쓰지 않는다. 의도적인 교체에만 `replace: true`를 쓴다.
 - 성공한 작업표는 자동으로 삭제되고 생성 결과가 main에 커밋된다.
+
+### 2027년부터는 해마다 저장소를 나눈다 (2027-01-01)
+
+Pages 한 사이트 한도(1GB)에 가까워져 2027년 원고·음성은 `patrickdfg/sayeon2027` 에 둔다. 편 번호는 1부터 새로 시작한다. 화면은 여기(`/sayeon/`) 하나이고 같은 주소(출처)라 그대로 불러온다.
+
+- 화면: `index.html` 의 `YEAR_URLS`(원고)·`YEAR_BASE`(음성·사진·시간표 위치)·연도 단추. 검색 목록은 `index.html`·`malsseum/index.html`(말씀 저장소 사본도)·`stones/index.html`, 저장칸은 `saved/index.html`, 올리기는 `upload/index.html` 의 `YEARS`. 새해에는 이곳들에 한 줄씩 더한다.
+- 주소에 `n` 만 있고 `y` 가 없으면 2026년 편으로 본다(옛 알림·공유 주소).
+- 알림: 비밀값이 이 저장소에만 있어 `push-notify-2027.yml` 이 15분마다 `sayeon2027/latest.json` 을 보고 보낸다. 보낸 기록 열쇠는 `2027-<번호>`.
+- 도구(`tools/`)는 sayeon2027 에 사본이 있다. 고치면 둘을 같이 맞춘다. 맡은 해는 그 저장소의 `year.txt` 로 가린다(없으면 2026).
+- **AI 상담·챗봇은 아직 2027년 편을 찾지 않는다.** `admin/ai-core.mjs` 의 `SOURCES` 와 Supabase `admin-ai` 함수의 허용 목록에 `sayeon2027` 을 함께 넣고 함수를 다시 배포해야 한다. 화면만 먼저 고치면 서버가 근거를 거절한다.
 
 ### 원고는 잠가서 올린다 (2027-01-01)
 
 저장소가 공개라 평문 작업표·한글 원고를 올리면 처리 뒤 지워도 git 기록에 남는다. 그래서 **잠근 것만 올린다.**
 
 - 잠그기: `python tools/inbox_crypt.py <저장소 바깥 평문> <낼 파일.enc>`. 공개 열쇠(`inbox-key.json` 의 `pub`)로 잠그므로 암호가 필요 없다. 앱은 `upload/seal.js` 가 같은 일을 한다(두 파일의 형식을 같이 맞춘다). 열쇠를 못 받으면 앱은 올리지 않는다.
-- 풀기: GitHub Actions 만 한다. 푸는 열쇠는 `inbox-key.json` 의 `key` 이고 `SAYEON_PASS` 로 잠겨 있다. **암호를 바꾸면** `python tools/inbox_crypt.py --new-key ../malsseum` 으로 두 저장소 열쇠를 새로 만든다.
+- 풀기: GitHub Actions 만 한다. 푸는 열쇠는 `inbox-key.json` 의 `key` 이고 `SAYEON_PASS` 로 잠겨 있다. **암호를 바꾸면** `python tools/inbox_crypt.py --new-key ../malsseum ../sayeon2027` 으로 두 저장소 열쇠를 새로 만든다.
 - 푸는 열쇠의 세기는 `SAYEON_PASS` 만큼이다(`sayeon.json.enc` 와 같다). 지금 암호는 짧아서 작정한 사람은 풀 수 있다.
 - 평문 `work-upload/*.json` 은 `.gitignore` 로 막았다. 그래도 올라오면 처리는 하되 경고를 찍는다.
 - 실행 기록(Actions 로그)도 공개다. 원고 글·받아쓴 글을 `print` 하지 않는다.
