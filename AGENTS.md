@@ -92,6 +92,8 @@ ChatGPT Work가 잠근 작업표 `work-upload/<편번호>.json.enc` 를 main에 
 
 ### 2027년부터는 해마다 저장소를 나눈다 (2027-01-01)
 
+수요·주일 말씀도 `patrickdfg/malsseum2027` 로 나눈다(화면은 `malsseum/index.html` 의 `NEW_URL`·`YEAR_BASE`, 편 번호는 2001부터). 두 화면 모두 2027년 글이 하나라도 있으면 2027년을 먼저 열고, 없으면 단추를 감추고 2026년을 연다.
+
 Pages 한 사이트 한도(1GB)에 가까워져 2027년 원고·음성은 `patrickdfg/sayeon2027` 에 둔다. 편 번호는 1부터 새로 시작한다. 화면은 여기(`/sayeon/`) 하나이고 같은 주소(출처)라 그대로 불러온다.
 
 - 화면: `index.html` 의 `YEAR_URLS`(원고)·`YEAR_BASE`(음성·사진·시간표 위치)·연도 단추. 검색 목록은 `index.html`·`malsseum/index.html`(말씀 저장소 사본도)·`stones/index.html`, 저장칸은 `saved/index.html`, 올리기는 `upload/index.html` 의 `YEARS`. 새해에는 이곳들에 한 줄씩 더한다.
@@ -105,7 +107,7 @@ Pages 한 사이트 한도(1GB)에 가까워져 2027년 원고·음성은 `patri
 저장소가 공개라 평문 작업표·한글 원고를 올리면 처리 뒤 지워도 git 기록에 남는다. 그래서 **잠근 것만 올린다.**
 
 - 잠그기: `python tools/inbox_crypt.py <저장소 바깥 평문> <낼 파일.enc>`. 공개 열쇠(`inbox-key.json` 의 `pub`)로 잠그므로 암호가 필요 없다. 앱은 `upload/seal.js` 가 같은 일을 한다(두 파일의 형식을 같이 맞춘다). 열쇠를 못 받으면 앱은 올리지 않는다.
-- 풀기: GitHub Actions 만 한다. 푸는 열쇠는 `inbox-key.json` 의 `key` 이고 `SAYEON_PASS` 로 잠겨 있다. **암호를 바꾸면** `python tools/inbox_crypt.py --new-key ../malsseum ../sayeon2027` 으로 두 저장소 열쇠를 새로 만든다.
+- 풀기: GitHub Actions 만 한다. 푸는 열쇠는 `inbox-key.json` 의 `key` 이고 `SAYEON_PASS` 로 잠겨 있다. **암호를 바꾸면** `python tools/inbox_crypt.py --new-key ../malsseum ../sayeon2027 ../malsseum2027` 으로 두 저장소 열쇠를 새로 만든다.
 - 푸는 열쇠의 세기는 `SAYEON_PASS` 만큼이다(`sayeon.json.enc` 와 같다). 지금 암호는 짧아서 작정한 사람은 풀 수 있다.
 - 평문 `work-upload/*.json` 은 `.gitignore` 로 막았다. 그래도 올라오면 처리는 하되 경고를 찍는다.
 - 실행 기록(Actions 로그)도 공개다. 원고 글·받아쓴 글을 `print` 하지 않는다.

@@ -269,7 +269,9 @@ function loadNeeded(keys) {
   if (Object.keys(keys.stones).length) jobs.push(SaCrypt.json("stones/stones.json").then(function (d) { STONES = d; }));
   if (Object.keys(keys.malsseum).length) jobs.push(SaCrypt.json("/malsseum/malsseum.json").then(function (d) { MALSSEUM = (MALSSEUM || []).concat(d || []); }));
   // 2020~2023 말씀(편 번호 1000부터)은 따로 둔 파일에 있다
-  if (Object.keys(keys.malsseum).some(function (no) { return +no >= 1000; }))
+  if (Object.keys(keys.malsseum).some(function (no) { return +no > 2000; }))   // 2027년 말씀은 2001부터
+    jobs.push(SaCrypt.json("/malsseum2027/malsseum.json").then(function (d) { MALSSEUM = (MALSSEUM || []).concat(d || []); }));
+  if (Object.keys(keys.malsseum).some(function (no) { return +no >= 1000 && +no < 2000; }))
     jobs.push(SaCrypt.json("/malsseum/malsseum_old.json").then(function (d) { MALSSEUM = (MALSSEUM || []).concat(d || []); }));
   return Promise.all(jobs);
 }

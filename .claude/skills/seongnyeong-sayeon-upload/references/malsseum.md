@@ -2,7 +2,7 @@
 
 ## 1. 사용자가 한글(.hwp)과 녹음(.mp3)을 줄 때 — `mal-upload`
 
-`patrickdfg/malsseum` 의 `mal-upload/<묶음>/` 에 올린다. 묶음 이름은 `claude-MMDD` 처럼 겹치지 않게 짓는다.
+2027년 말씀은 `patrickdfg/malsseum2027`, 2026년 말씀은 `patrickdfg/malsseum` 의 `mal-upload/<묶음>/` 에 올린다(원고 맨 위 날짜의 연도가 다르면 로봇이 멈춘다). 묶음 이름은 `claude-MMDD` 처럼 겹치지 않게 짓는다.
 
 | 파일 | 내용 |
 | --- | --- |

@@ -64,7 +64,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     </div>
     <ol class="steps">
       <li>GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</li>
-      <li>Repository access: Only select repositories → <b>sayeon2027</b>, <b>sayeon</b>, <b>malsseum</b> 셋 다</li>
+      <li>Repository access: Only select repositories → <b>sayeon2027</b>, <b>malsseum2027</b>, <b>sayeon</b>, <b>malsseum</b> 넷 다</li>
       <li>Permissions: Contents = Read and write, Actions = Read-only</li>
       <li>만료일을 정하고(예: 90일) 만든 토큰을 위에 붙여 넣기</li>
     </ol>
@@ -111,13 +111,15 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
 <section id="panelMal" class="hidden">
   <div class="card">
     <h2>말씀 원고와 녹음</h2>
+    <label for="malYear">연도</label>
+    <select id="malYear"><option value="2027">2027</option><option value="2026">2026</option></select>
     <label for="hwp">한글 원고 (.hwp)</label>
     <input id="hwp" type="file" accept=".hwp">
     <label for="mp3">녹음 (.mp3)</label>
     <input id="mp3" type="file" accept=".mp3,audio/mpeg">
     <p id="malStat" class="stat"></p>
     <label class="chk"><input id="join" type="checkbox"><span>엔터로 줄마다 끊어 쓴 원고라 문장이 갈라졌으면 이어 붙이기<br><span class="note">잘 모르겠으면 끄세요. 문장이 안 끝났거나 “라는/라고”로 이어지는 곳만 앞 단락에 붙입니다.</span></span></label>
-    <p class="note">날짜·제목은 원고 맨 위의 &lt;2026년 월 일 …&gt; 에서 읽고, 번호는 다음 번호로 자동으로 정합니다. 같은 날 말씀이 이미 있으면 올리지 않고 멈춥니다. 녹음 시간표는 받아쓰기로 만들어서 몇 분 걸립니다. 한글(.hwpx)은 안 되고 .hwp 만 됩니다.</p>
+    <p class="note">날짜·제목은 원고 맨 위의 &lt;2027년 월 일 …&gt; 에서 읽고, 번호는 다음 번호로 자동으로 정합니다. 같은 날 말씀이 이미 있으면 올리지 않고 멈춥니다. 녹음 시간표는 받아쓰기로 만들어서 몇 분 걸립니다. 한글(.hwpx)은 안 되고 .hwp 만 됩니다.</p>
   </div>
   <button id="malSend" class="primary" type="button" disabled>올리기</button>
   <div class="bar hidden" id="malBar"><i id="malBarFill"></i></div>
@@ -130,7 +132,8 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
 <script>
 (function () {
   var OWNER = 'patrickdfg', BRANCH = 'main';
-  var REPOS = { sayeon: 'sayeon', sayeon2027: 'sayeon2027', mal: 'malsseum' };
+  var REPOS = { sayeon: 'sayeon', sayeon2027: 'sayeon2027', mal: 'malsseum', mal2027: 'malsseum2027' };
+  function malRepo() { return $('malYear').value === '2027' ? 'mal2027' : 'mal'; }
   // 2027년부터는 해마다 저장소를 나눈다. 저장소마다 편 번호는 1부터다.
   var YEARS = { 2027: { repo: 'sayeon2027', data: '/sayeon2027/sayeon.json' }, 2026: { repo: 'sayeon', data: 'sayeon.json' } };
   function year() { return Number($('year').value); }
@@ -138,7 +141,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
   var TOKEN_KEY = 'sayeonGhToken';
   var DRY = /[?&]dry=1/.test(location.search);       // 시험용: 말씀을 자료에 넣지 않고 검사만 한다
   var $ = function (id) { return document.getElementById(id); };
-  var access = { sayeon: false, sayeon2027: false, mal: false };
+  var access = { sayeon: false, sayeon2027: false, mal: false, mal2027: false };
   var known = [];            // 이미 올라간 성령말씀 편 번호들
   var recKnown = {};         // 그중 육성(.m4a)이 이미 붙은 편
   var REC_MAX = 20 * 1024 * 1024;   // 육성은 한 번에 올리므로 20MB 까지
@@ -176,16 +179,16 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     });
   }
   function checkToken() {
-    access = { sayeon: false, sayeon2027: false, mal: false };
+    access = { sayeon: false, sayeon2027: false, mal: false, mal2027: false };
     if (!getToken()) { showTokenState(false, '이 기기에 저장된 열쇠가 없습니다.'); return Promise.resolve(false); }
     say('tokenMsg', '열쇠를 확인하는 중…');
-    return Promise.all([checkRepo('sayeon'), checkRepo('mal'), checkRepo('sayeon2027')]).then(function (r) {
-      access = { sayeon: r[0], mal: r[1], sayeon2027: r[2] };
+    return Promise.all([checkRepo('sayeon'), checkRepo('mal'), checkRepo('sayeon2027'), checkRepo('mal2027')]).then(function (r) {
+      access = { sayeon: r[0], mal: r[1], sayeon2027: r[2], mal2027: r[3] };
       say('tokenMsg', '');
-      var lines = ['2027 성령말씀(sayeon2027): ' + (r[2] ? '쓰기 가능' : '권한 없음'), '2026 성령말씀(sayeon): ' + (r[0] ? '쓰기 가능' : '권한 없음'), '말씀(malsseum): ' + (r[1] ? '쓰기 가능' : '권한 없음')];
-      if (!r[0] && !r[1] && !r[2]) throw new Error('이 열쇠로는 세 저장소에 쓸 수 없습니다. 저장소 선택과 Contents 쓰기 권한을 확인하세요.');
+      var lines = ['2027 성령말씀(sayeon2027): ' + (r[2] ? '쓰기 가능' : '권한 없음'), '2027 말씀(malsseum2027): ' + (r[3] ? '쓰기 가능' : '권한 없음'), '2026 성령말씀(sayeon): ' + (r[0] ? '쓰기 가능' : '권한 없음'), '2026 말씀(malsseum): ' + (r[1] ? '쓰기 가능' : '권한 없음')];
+      if (!r[0] && !r[1] && !r[2] && !r[3]) throw new Error('이 열쇠로는 네 저장소에 쓸 수 없습니다. 저장소 선택과 Contents 쓰기 권한을 확인하세요.');
       showTokenState(true, lines.join('  ·  '));
-      if (!r[0] || !r[1] || !r[2]) say('tokenMsg', '권한이 없는 쪽은 올릴 수 없습니다. GitHub 의 열쇠 설정(Repository access)에 그 저장소를 더해 주세요.', 'bad');
+      if (!r[0] || !r[1] || !r[2] || !r[3]) say('tokenMsg', '권한이 없는 쪽은 올릴 수 없습니다. GitHub 의 열쇠 설정(Repository access)에 그 저장소를 더해 주세요.', 'bad');
       return true;
     }).catch(function (e) {
       say('tokenMsg', e.message, 'bad');
@@ -449,7 +452,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
   function malProblem() {
     var h = $('hwp').files[0], a = $('mp3').files[0];
     if (!getToken()) return '열쇠가 없습니다.';
-    if (!access.mal) return '이 열쇠로는 말씀(malsseum) 저장소에 쓸 수 없습니다.';
+    if (!access[malRepo()]) return '이 열쇠로는 말씀(' + REPOS[malRepo()] + ') 저장소에 쓸 수 없습니다.';
     if (!h) return '한글 원고(.hwp)를 골라 주세요.';
     if (/\.hwpx$/i.test(h.name)) return '.hwpx 는 안 됩니다. 한글에서 “다른 이름으로 저장”으로 .hwp 로 저장해 주세요.';
     if (!/\.hwp$/i.test(h.name)) return '한글 원고는 .hwp 파일이어야 합니다.';
@@ -470,6 +473,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     var started = $('hwp').files[0] || $('mp3').files[0];
     say('malMsg', started && why && why !== '열쇠가 없습니다.' ? why : '', why ? 'bad' : '');
   }
+  $('malYear').onchange = malTyped;
   $('hwp').onchange = malTyped;
   $('mp3').onchange = malTyped;
   function bar(frac) {
@@ -491,7 +495,8 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
     if (why) { say('malMsg', why, 'bad'); return; }
     var h = $('hwp').files[0], a = $('mp3').files[0];
     var partCount = Math.ceil(a.size / PART);
-    if (!confirm('원고 ' + h.name + ' 와 녹음 ' + mb(a.size) + ' 를 올립니다. 올리면 바로 게시됩니다.' + (DRY ? '\n(시험 실행: 자료에 넣지 않고 검사만 합니다)' : '') + '\n계속할까요?')) return;
+    var repo = malRepo();
+    if (!confirm($('malYear').value + '년 말씀 원고 ' + h.name + ' 와 녹음 ' + mb(a.size) + ' 를 올립니다. 올리면 바로 게시됩니다.' + (DRY ? '\n(시험 실행: 자료에 넣지 않고 검사만 합니다)' : '') + '\n계속할까요?')) return;
     malBusy = true; malRefresh(); bar(0); say('malMsg', '준비하는 중…');
     var dir = 'mal-upload/' + stamp();
     var job = { hwp: 'script.hwp.enc', parts: [], join: $('join').checked, replace: false, no: null, dry_run: DRY };
@@ -503,7 +508,7 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
       say('malMsg', '원고를 올리는 중…');
       return SaSeal.seal(r[1]);
     }).then(function (sealed) {
-      return putFile('mal', dir + '/script.hwp.enc', b64Bytes(sealed), '말씀 원고 올림 (앱)');
+      return putFile(repo, dir + '/script.hwp.enc', b64Bytes(sealed), '말씀 원고 올림 (앱)');
     }).then(function () {
       tick('원고를 올렸습니다. 녹음을 올리는 중…');
       var chain = Promise.resolve();
@@ -514,19 +519,19 @@ ol.steps { margin:6px 0 0 18px; padding:0; font-size:.88rem; color:var(--sub); }
           chain = chain.then(function () {
             return b64Blob(a.slice(i * PART, Math.min(a.size, (i + 1) * PART)));
           }).then(function (pb) {
-            return putFile('mal', dir + '/' + name, pb, '말씀 녹음 조각 ' + (i + 1) + '/' + partCount + ' (앱)');
+            return putFile(repo, dir + '/' + name, pb, '말씀 녹음 조각 ' + (i + 1) + '/' + partCount + ' (앱)');
           }).then(function () { tick('녹음을 올리는 중… ' + (i + 1) + '/' + partCount); });
         })(i);
       }
       return chain;
     }).then(function () {
       say('malMsg', '작업표를 올리는 중…');
-      return putFile('mal', dir + '/job.json', b64Bytes(utf8(JSON.stringify(job, null, 1) + '\n')), '말씀 작업표 (앱)');
+      return putFile(repo, dir + '/job.json', b64Bytes(utf8(JSON.stringify(job, null, 1) + '\n')), '말씀 작업표 (앱)');
     }).then(function (res) {
       tick('올렸습니다. 자동 게시를 기다리는 중…');
-      return watch('mal', 'mal-upload.yml', res.commit.sha, 'malMsg', {
+      return watch(repo, 'mal-upload.yml', res.commit.sha, 'malMsg', {
         maxTries: 720, every: 10000, running: '원고를 넣고 녹음 시간표를 만드는 중… (몇 분 걸립니다)',
-        failHelp: '같은 날 말씀이 이미 있거나, 파일이 맞지 않거나, 녹음이 그 말씀이 아닐 수 있습니다. 저장소에는 아무것도 게시되지 않았거나 일부만 들어갔을 수 있으니 말씀 화면을 확인해 주세요.',
+        failHelp: '연도가 원고 맨 위 날짜와 다르거나, 같은 날 말씀이 이미 있거나, 파일이 맞지 않거나, 녹음이 그 말씀이 아닐 수 있습니다. 저장소에는 아무것도 게시되지 않았거나 일부만 들어갔을 수 있으니 말씀 화면을 확인해 주세요.',
         done: DRY ? '시험 실행이 끝났습니다(자료에는 넣지 않았습니다).' : '게시가 끝났습니다. 배포 반영까지 1~2분 더 걸릴 수 있습니다.\n말씀 화면에서 새로고침하면 보입니다.'
       });
     }).catch(function (e) {
