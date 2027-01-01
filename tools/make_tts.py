@@ -49,8 +49,11 @@ VOICE = 'ko-KR-HyunsuMultilingualNeural'     # 현수(남자). 선희(여자)는
 # 1순위 Gemini 3.8 Flash-Lite TTS (2026-12-25 사용자 확정, '5-B')
 GEMINI_MODEL = 'gemini-3.8-flash-lite-tts'
 GEMINI_VOICE = 'ko-kr-storyteller-1'
-GEMINI_STYLE = '차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독'
-GEMINI_TEMPO = 0.93           # 말 속도(1.0 = 받은 그대로). 음높이는 그대로 두고 길이만 늘린다(2027-01-01 사용자 요청)
+GEMINI_STYLE = '차분하고 따뜻한 목소리로 아주 천천히, 서두르지 않고, 문장마다 충분히 쉬어 가며 또박또박 낭독'
+# 읽는 속도를 육성에 맞춘다(2027-01-01 사용자 요청). 육성 36편은 초당 2.7~3.8자(가운데 3.4자)인데 Gemini 는 4.4자쯤이었다.
+# 앱의 녹음본 기본 속도가 90% 라서 3.8 로 만들면 들을 때 3.4자가 된다. 음높이는 그대로 두고 길이만 늘린다.
+GEMINI_PACE = 3.8            # 초당 글자(공백·문장부호 제외)
+GEMINI_TEMPO_MIN = 0.8       # 이보다 더 늘리면 소리가 부자연스럽다
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 GEMINI_TIMEOUT = 600          # 한 편을 통째로 읽으므로 넉넉히 준다(초)
 WHISPER_SIZE = 'base'         # Gemini 응답에는 문장 시각이 없어 받아쓰기로 문단 시간표를 만든다
@@ -214,6 +217,14 @@ def whisper_paragraph_times(entry, audio_path):
     return times
 
 
+def gemini_tempo(text, seconds):
+    """받은 소리가 GEMINI_PACE 보다 빠르면 얼마나 늦출지(1.0 = 그대로). 잘린 듯 짧은 소리는 건드리지 않는다."""
+    letters = len(re.sub(r'[\W_]', '', text))
+    if seconds < 10 or seconds < letters / 12.0:
+        return 1.0
+    return round(min(1.0, max(GEMINI_TEMPO_MIN, GEMINI_PACE * seconds / letters)), 3)
+
+
 def synthesize_gemini(entry, text, out):
     """1순위 Gemini 3.8 Flash-Lite TTS. 성공하면 mp3 를 out 에 쓰고 문단 시작 시각을 돌려준다.
 
@@ -242,8 +253,15 @@ def synthesize_gemini(entry, text, out):
         mp3 = os.path.join(temp_dir, 'gemini.mp3')
         subprocess.check_call([
             _ffmpeg(), '-v', 'error', '-y', '-i', source,
-            '-vn', '-af', 'atempo=%s' % GEMINI_TEMPO, '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
+            '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
         seconds = audio_duration(mp3)
+        tempo = gemini_tempo(text, seconds)
+        if tempo < 1:
+            subprocess.check_call([
+                _ffmpeg(), '-v', 'error', '-y', '-i', source, '-af', 'atempo=%.3f' % tempo,
+                '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
+            print('  %d 편: 읽는 속도를 육성에 맞춤 (%.0f초 → %.0f초, %.2f배)' % (number, seconds, audio_duration(mp3), tempo))
+            seconds = audio_duration(mp3)
         chars = len(re.sub(r'\s', '', text))
         if seconds < 10 or os.path.getsize(mp3) < 10000:
             print('  %d 편: Gemini 소리가 너무 짧습니다(%.1f초) — 기존 현수(edge-tts)로 넘어갑니다.' % (number, seconds))

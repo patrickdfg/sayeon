@@ -181,8 +181,11 @@ Pages 한 사이트 한도(1GB)에 가까워져 2027년 원고·음성은 `patri
 - 모델 `gemini-3.8-flash-lite-tts`, 주소 `https://generativelanguage.googleapis.com/v1beta/interactions`
   (REST, 머리글 `x-goog-api-key: GEMINI_API_KEY`).
 - 목소리 `ko-kr-storyteller-1`(서울 한국어 남성 내레이터).
-- style "차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독".
-- 속도는 `make_tts.py` 의 `GEMINI_TEMPO`(0.93, 2027-01-01 사용자 요청). 음높이는 그대로 두고 길이만 늘린 뒤 시간표를 만든다. sayeon·sayeon2027 두 사본을 같이 고친다.
+- style "차분하고 따뜻한 목소리로 아주 천천히, 서두르지 않고, 문장마다 충분히 쉬어 가며 또박또박 낭독"(2027-01-01 고침).
+- **읽는 속도는 육성에 맞춘다**(2027-01-01 사용자 요청). 재 보니 육성 36편은 초당 2.7~3.8자(가운데 3.4자), Gemini 는 4.4자쯤으로 빨랐다.
+  `make_tts.py` 가 편마다 속도를 재서 초당 `GEMINI_PACE`(3.8자)보다 빠르면 음높이는 그대로 두고 길이만 늘린다(`GEMINI_TEMPO_MIN` 0.8배까지).
+  앱의 녹음본 기본 속도가 90% 라서 들을 때는 3.4~3.6자가 된다. 지침 글(style)만으로는 거의 느려지지 않으니 속도는 이 숫자로 고친다.
+  `make_tts.py` 는 sayeon·sayeon2027 두 사본을 같이 고친다.
 - 열쇠는 Actions 비밀값 `GEMINI_API_KEY`(Google AI Studio 무료 등급). 값은 코드·커밋·로그·문서 어디에도 평문으로 남기지 않는다.
 
 **2순위(예비) 기존 현수 목소리** — edge-tts `ko-KR-HyunsuMultilingualNeural`.
