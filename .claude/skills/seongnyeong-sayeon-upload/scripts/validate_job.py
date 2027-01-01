@@ -31,7 +31,7 @@ def validate(path: pathlib.Path, allow_replace: bool) -> dict:
     if missing:
         fail("필수 항목이 없습니다: " + ", ".join(missing))
 
-    allowed = required | {"replace", "dry_run"}
+    allowed = required | {"replace", "dry_run", "topic_changes"}
     unknown = sorted(set(job) - allowed)
     if unknown:
         fail("알 수 없는 항목이 있습니다: " + ", ".join(unknown))

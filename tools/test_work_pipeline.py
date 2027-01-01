@@ -38,6 +38,23 @@ class WorkPipelineTests(unittest.TestCase):
     def test_inbox_key_file_is_a_pair(self):
         self.assertEqual(inbox_crypt.open_(inbox_crypt.seal(b'ok')), b'ok')
 
+    def test_paragraph_pauses_follow_topic(self):
+        import pauses
+        paragraphs = [['영광을 돌려라.'], ['그러니 기도하여라.'], ['바람이 분다.']]
+        self.assertEqual(pauses.gaps_for(paragraphs), [1.2, 1.0, 1.8])
+        self.assertEqual(pauses.gaps_for(paragraphs, [2]), [1.2, 1.8, 1.0])
+
+    def test_pauses_are_set_and_times_move(self):
+        import numpy as np
+        import pauses
+        rate = 24000
+        tone = np.sin(np.arange(rate * 2) * 2 * np.pi * 200 / rate).astype(np.float32) * 0.3
+        quiet = np.zeros(rate // 2, np.float32)
+        sound, times = pauses.spread(np.concatenate([tone, quiet, tone, quiet, tone]), rate, [0.0, 2.5, 5.0], [1.2, 1.0, 1.8])
+        self.assertAlmostEqual(len(sound) / rate, 8.8, delta=0.06)
+        self.assertAlmostEqual(times[1], 3.0, delta=0.06)
+        self.assertAlmostEqual(times[2], 6.8, delta=0.06)
+
     def test_tts_returns_sentence_boundaries(self):
         async def run():
             handle, path = tempfile.mkstemp(suffix='.mp3')

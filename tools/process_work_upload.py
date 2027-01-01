@@ -97,13 +97,21 @@ def load_job(path):
         raise ValueError('paragraphs 또는 content가 필요합니다.')
     if not paragraphs:
         raise ValueError('본문 문단이 없습니다.')
-    return {
+    topics = job.get('topic_changes')
+    if topics is not None:
+        # 내용이 새로 시작되는 문단 번호(1부터). 그 앞에서 길게 쉰다(tools/pauses.py)
+        if not isinstance(topics, list) or any(type(n) is not int or not 2 <= n <= len(paragraphs) for n in topics):
+            raise ValueError('topic_changes 는 2~%d 사이 문단 번호 목록이어야 합니다.' % len(paragraphs))
+    entry = {
         'no': number,
         'title': clean_line(job.get('title') or '성령 사연 %d' % number).strip(),
         # 올린 날짜(한국 시각) — 화면에 작게 보인다
         'date': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime('%Y-%m-%d'),
         'paragraphs': paragraphs,
-    }, bool(job.get('replace')), bool(job.get('dry_run'))
+    }
+    if topics is not None:
+        entry['topics'] = sorted(set(topics))
+    return entry, bool(job.get('replace')), bool(job.get('dry_run'))
 
 
 def install_entry(entry, replace):

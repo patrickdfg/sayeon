@@ -49,8 +49,9 @@ VOICE = 'ko-KR-HyunsuMultilingualNeural'     # 현수(남자). 선희(여자)는
 # 1순위 Gemini 3.8 Flash-Lite TTS (2026-12-25 사용자 확정, '5-B')
 GEMINI_MODEL = 'gemini-3.8-flash-lite-tts'
 GEMINI_VOICE = 'ko-kr-storyteller-1'
-GEMINI_STYLE = '바로 곁에 앉은 한 사람에게 이야기하듯 가깝고 부드럽고 따뜻한 목소리로 천천히, 서두르지 않고, 문장 끝에서 숨을 고르고 문단이 바뀔 때는 길게 쉬어 가며 또박또박 낭독'
-# 소리는 늘리지 않는다(2027-01-01 사용자 요청: 소리 변형 말고). 빠르기는 문장·문단 사이 쉼을 넓혀서만 맞춘다(tools/pauses.py).
+# '숨을 고르고' 같은 말은 쓰지 않는다 — 들숨 소리까지 흉내 낸다(2027-01-01). 쉼은 시간으로 적는다.
+GEMINI_STYLE = '바로 곁에 앉은 한 사람에게 이야기하듯 가깝고 부드럽고 따뜻한 목소리로 천천히, 서두르지 않고 또박또박 낭독. 문장이 끝나면 0.7초, 문단이 바뀌면 1.2초 동안 아무 소리 없이 쉰다'
+# 소리는 늘리지 않는다(2027-01-01 사용자 요청: 소리 변형 말고). 빠르기는 문장·문단 사이 쉼으로만 맞춘다(tools/pauses.py).
 # 음색은 만지지 않는다(2027-01-01). 까랑한 대역을 낮췄더니 먹먹하고 멀게 들린다고 하셨다. 음색은 GEMINI_STYLE 로만 바꾼다.
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 GEMINI_TIMEOUT = 600          # 한 편을 통째로 읽으므로 넉넉히 준다(초)
@@ -215,15 +216,19 @@ def whisper_paragraph_times(entry, audio_path):
     return times
 
 
-def widen_pauses(source, times, mp3):
-    """문장·문단 사이 쉼을 육성처럼 넓혀 mp3 를 다시 쓴다. (새 길이, 새 문단 시각)을 돌려준다."""
+def widen_pauses(entry, source, times, mp3):
+    """들숨을 지우고 문장·문단 사이 쉼을 다듬어 mp3 를 다시 쓴다. (새 길이, 새 문단 시각)을 돌려준다."""
     import numpy as np
     import pauses
     rate = 24000
     raw = subprocess.check_output([
         _ffmpeg(), '-v', 'error', '-i', source,
         '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'])
-    sound, moved = pauses.spread(np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0, rate, times)
+    paragraphs = [lines_of(p) or [''] for p in entry.get('paragraphs', [])]
+    wants = pauses.gaps_for(paragraphs, entry.get('topics'))
+    sound, first = pauses.hush_breaths(np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0, rate)
+    sound, moved = pauses.spread(sound, rate, times, wants)
+    sound, second = pauses.hush_breaths(sound, rate)      # 쉼을 다듬은 뒤에야 드러나는 들숨이 있다
     seconds = len(sound) / rate
     if any(b <= a for a, b in zip(moved, moved[1:])) or not all(0 <= t < seconds for t in moved):
         raise ValueError('문단 시각이 어긋남')
@@ -232,7 +237,8 @@ def widen_pauses(source, times, mp3):
         _ffmpeg(), '-v', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '1', '-i', '-', '-b:a', '128k', made],
         input=(np.clip(sound, -1, 1) * 32767).astype(np.int16).tobytes(), check=True)
     os.replace(made, mp3)
-    print('  쉼 넓힘: %.0f초 → %.0f초' % (len(raw) / 2 / rate, seconds))
+    print('  쉼 다듬음: %.0f초 → %.0f초, 들숨 %d곳 지움, 문단 쉼 %s%s' % (
+        len(raw) / 2 / rate, seconds, first + second, wants, '' if entry.get('topics') is not None else ' (어림)'))
     return seconds, moved
 
 
@@ -290,10 +296,10 @@ def synthesize_gemini(entry, text, out):
             print('  %d 편: Gemini 문단 시간표가 어긋났습니다(%s) — 기존 현수(edge-tts)로 넘어갑니다.' % (number, times))
             return None
         try:
-            seconds, times = widen_pauses(source, times, mp3)
+            seconds, times = widen_pauses(entry, source, times, mp3)
         except Exception as error:
-            # 쉼을 넓히지 못해도 만든 소리는 그대로 쓴다.
-            print('  %d 편: 쉼 넓히기 실패 %s(%s) — 받은 쉼 그대로 씁니다.' % (number, type(error).__name__, str(error)[:120]))
+            # 쉼을 다듬지 못해도 만든 소리는 그대로 쓴다.
+            print('  %d 편: 쉼 다듬기 실패 %s(%s) — 받은 쉼 그대로 씁니다.' % (number, type(error).__name__, str(error)[:120]))
         shutil.move(mp3, out)
         print('  %d 편: Gemini 3.8 Flash-Lite TTS (%.0f초, 문단 %d, 글자 %d) → %s'
               % (number, seconds, len(times), chars, out))

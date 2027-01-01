@@ -38,12 +38,14 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
   "year": 2027,
   "no": 2,
   "title": "성령 말씀 2",
-  "content": "첫 문단 첫 줄\n첫 문단 둘째 줄\n\n둘째 문단"
+  "content": "첫 문단 첫 줄\n첫 문단 둘째 줄\n\n둘째 문단",
+  "topic_changes": [2]
 }
 ```
 
 3. **문단 규칙** — 원고의 빈 줄이 문단 경계, 빈 줄 없이 이어진 줄은 한 문단 안의 줄이다. 줄 순서·줄바꿈·맞춤법·문장부호를 고치지 않는다. 줄 끝은 LF.
    붙여넣은 글은 줄바꿈이 뭉개질 수 있다. PDF 로 받으면 원래 줄 나눔이 보이니 그쪽이 정확하다(쪽이 바뀌는 곳의 문단 경계는 `references/recording.md` 의 '쪽 경계').
+   **`topic_changes`(2027-01-01)** — 원고를 읽고 **내용이 완전히 새로 시작되는 문단 번호**(1부터, 1번은 적지 않음)를 적는다. 음성이 그 앞에서 1.8초, 이어지는 문단 앞에서 1.0초 쉰다. 물음과 대답, "그러니"처럼 받아 이어 가는 문단은 넣지 않는다. 모두 이어지면 `[]`.
 4. 평문 작업표 `N.json` 은 **저장소 바깥 임시 폴더**에 만들고 `python skills/seongnyeong-sayeon-upload/scripts/validate_job.py <임시>/N.json` 로 검사한다.
 5. **잠가서 올린다(2027-01-01).** `python tools/inbox_crypt.py <임시>/N.json work-upload/N.json.enc` (암호 필요 없음, `cryptography` 필요). 저장소가 공개라 평문을 올리면 지워도 git 기록에 남는다. `.enc` 만 새 파일로 main 에 커밋·푸시한다. 커밋 글·보고에 원고 내용을 적지 않는다. 커밋 글 예 `성령 말씀 213편 원고 등록`.
 6. 로봇(`work-upload.yml`)이 이어서 한다 — 글 추가 → 음성 `audio/N.mp3`(1순위 Gemini 3.8 Flash-Lite TTS `ko-kr-storyteller-1`, 안 되면 현수 edge-tts) → **-16 LUFS 자동** → 문단 시간표(`audio/sync.json`) → Pages 재배포 → **새 사연 알림 자동 발송**(사용자 기기에 실제로 나간다. 2027년 편은 sayeon 저장소의 `push-notify-2027.yml` 이 15분마다 보고 보내므로 조금 늦다). 작업표는 처리 뒤 지워진다.

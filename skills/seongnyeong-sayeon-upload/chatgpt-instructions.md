@@ -18,8 +18,9 @@
 2. 첫 줄 `2027년 성령 말씀 N` 은 제목이라 본문에서 뺀다. 원고의 빈 줄 = 문단 경계.
 3. 아래 작업표를 저장소 바깥에 `N.json` 으로 만들고 `python tools/inbox_crypt.py N.json work-upload/N.json.enc` 로 잠가 `.enc` 만 main 에 올린다(커밋 글 `성령 말씀 N편 원고 등록`). **평문 원고를 저장소에 올리지 않는다**(공개 저장소라 지워도 기록에 남는다). 이 명령을 못 돌리는 환경이면 올리지 말고 `/sayeon/upload/` 앱을 권한다.
 ```json
-{"category":"sayeon","year":2027,"no":2,"title":"성령 말씀 2","content":"1문단 1줄\n1문단 2줄\n\n2문단"}
+{"category":"sayeon","year":2027,"no":2,"title":"성령 말씀 2","content":"1문단 1줄\n1문단 2줄\n\n2문단","topic_changes":[2]}
 ```
+   `topic_changes` 는 내용이 완전히 새로 시작되는 문단 번호(1부터, 1번 제외)다. 음성이 그 앞에서 길게 쉰다. 모두 이어지면 `[]`.
 4. 로봇이 글 추가 → 음성(1순위 Gemini 3.8 Flash-Lite TTS `ko-kr-storyteller-1`, 안 되면 현수 edge-tts) → -16 LUFS → 문단 시간표 → Pages 배포 → 새 사연 알림 발송(사용자 기기에 실제로 나감)을 한다. Actions 가 success 이고 작업표가 지워졌고 `audio/N.mp3` 가 생겼는지 본다. 실패하면 핵심 원인만 보고하고 우회하지 않는다.
 
 ## B. 육성 녹음(m4a)
