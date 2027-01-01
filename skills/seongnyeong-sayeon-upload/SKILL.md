@@ -1,6 +1,6 @@
 ---
 name: seongnyeong-sayeon-upload
-description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올리기, 수요·주일 말씀(hwp+mp3) 올리기를 patrickdfg/sayeon·patrickdfg/malsseum 저장소의 자동 게시 파이프라인으로 처리하고 소리 -16 LUFS 규칙과 배포 완료까지 확인한다. 사용자가 "2026년 성령 말씀 N" 원고, 육성 m4a, 말씀 hwp·mp3 를 주며 등록·올리기·게시를 요청할 때 사용한다.
+description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올리기, 수요·주일 말씀(hwp+mp3) 올리기를 연도별 저장소(2027년은 patrickdfg/sayeon2027·patrickdfg/malsseum2027, 2026년까지는 patrickdfg/sayeon·patrickdfg/malsseum)의 자동 게시 파이프라인으로 처리하고 소리 -16 LUFS 규칙과 배포 완료까지 확인한다. 사용자가 "2027년 성령 말씀 N" 원고, 육성 m4a, 말씀 hwp·mp3 를 주며 등록·올리기·게시를 요청할 때 사용한다.
 ---
 
 # 성령말씀 올리기
@@ -18,16 +18,16 @@ description: 성령말씀(성령 사연) 원고 등록, 육성 녹음(m4a) 올�
 
 **연도별 저장소(2027-01-01)** — 2027년 글·육성은 `patrickdfg/sayeon2027`, 2026년 것은 `patrickdfg/sayeon` 에 올린다. 수요·주일 말씀도 2027년 것은 `patrickdfg/malsseum2027`, 2026년 것은 `patrickdfg/malsseum` 이다. 폴더와 파일 이름은 같고 편 번호는 해마다 1부터다. 아래의 'sayeon' 은 그 해 저장소로 읽는다. 원고에 연도가 없으면 묻는다.
 
-| 일 | 저장소 | 올리는 것 | 상세 |
+| 일 | 저장소(2027년 / 2026년까지) | 올리는 것 | 상세 |
 | --- | --- | --- | --- |
-| A. 글 등록 | sayeon | `work-upload/<N>.json.enc` (잠근 것) | 아래 |
-| B. 육성 올리기 | sayeon | `recording-upload/<N>.m4a` | `references/recording.md` |
-| C. 말씀(수요·주일) | malsseum | `mal-upload/<묶음>/` | `references/malsseum.md` |
+| A. 글 등록 | sayeon2027 / sayeon | `work-upload/<N>.json.enc` (잠근 것) | 아래 |
+| B. 육성 올리기 | sayeon2027 / sayeon | `recording-upload/<N>.m4a` | `references/recording.md` |
+| C. 말씀(수요·주일) | malsseum2027 / malsseum | `mal-upload/<묶음>/` | `references/malsseum.md` |
 | D. 소리 크기 | 둘 다 | — | `references/loudness.md` |
 
 ## A. 글 등록 (성령말씀 N편)
 
-사용자가 "2026년 성령 말씀 N …" 으로 원고를 주면 이렇게 한다.
+사용자가 "2027년 성령 말씀 N …" 으로 원고를 주면 이렇게 한다.
 
 1. 편 번호 N 확인. 이미 있는 편이면(`audio/N.mp3` 또는 `work-upload/N.json.enc` 존재, 최근 커밋 글) 덮어쓰지 말고 묻는다. 번호가 요청과 원고에서 다르면 추측하지 않는다.
 2. 작업표를 만든다. 첫 줄 `2027년 성령 말씀 N` 은 제목 줄이라 `content` 에서 뺀다.

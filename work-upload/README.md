@@ -1,5 +1,7 @@
 # ChatGPT Work 원고함
 
+**2027년 글은 여기가 아니라 `patrickdfg/sayeon2027` 의 `work-upload/` 에 올린다.** 방법은 그 저장소의 `AGENTS.md` 에 있다.
+
 모바일 ChatGPT의 **Work**에서 이 저장소를 연 뒤 원고 파일을 첨부하고 아래처럼
 요청한다.
 

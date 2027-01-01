@@ -47,30 +47,29 @@ GitHub Pages 로 <https://patrickdfg.github.io/sayeon/> 에 올라간다.
 JSON 항목에 `"audio": "audio/22.m4a"` 처럼 적어 두면 그 편은 그 파일을 틀어 주고,
 없으면 브라우저가 그 자리에서 읽어 준다(기기 TTS).
 
-## 자주 하는 일: 새 사연 올리기
+## 자주 하는 일: 새 글·녹음 올리기 (모든 AI 공통)
 
-원고(붙여넣은 글 / hwp / pdf)를 받으면 순서는 이렇다.
+**먼저 연도를 보고 저장소를 고른다.** 연도가 없으면 사용자에게 묻는다.
 
-1. `git pull origin main`
-2. `sayeon.json` 맨 뒤에 항목을 붙인다 — `{"no", "title", ("audio"), "paragraphs"}`
-   - `paragraphs` 는 **문단(연) 단위 배열**이고, 각 문단은 줄들의 배열이다.
-     원고의 빈 줄이 문단 경계, 빈 줄 없이 이어진 줄들은 한 문단 안의 줄들이다.
-   - 붙여넣은 글은 줄바꿈이 뭉개져 오기도 한다. **pdf 로 받으면 원래 줄 나눔이
-     그대로 보이니** 그쪽이 정확하다.
-3. 음성이 있으면 `audio/<번호>.m4a|mp3` 로 넣고, 없으면 아래 TTS 로 만든다.
-4. 음성이 있는 편은 `python build_sync.py base` 로 문단 시간표를 만든다.
-5. 커밋·푸시하고, 배포(Actions)가 끝나면 실제 주소에서 확인한다.
+| 무엇 | 저장소 | 넣는 곳 |
+| --- | --- | --- |
+| 2027년 성령 말씀 글 | `patrickdfg/sayeon2027` | `work-upload/<번호>.json.enc` |
+| 2027년 성령 말씀 육성 | `patrickdfg/sayeon2027` | `recording-upload/<번호>.m4a` |
+| 2027년 수요·주일 말씀 | `patrickdfg/malsseum2027` | `mal-upload/<묶음>/` |
+| 2026년까지의 성령 말씀 | `patrickdfg/sayeon` | 같은 폴더 이름 |
+| 2026년까지의 수요·주일 말씀 | `patrickdfg/malsseum` | 같은 폴더 이름 |
 
-```bash
-gh run list --repo patrickdfg/sayeon --limit 3      # 배포 끝났는지
-```
+- 2027년 것은 그 저장소의 `AGENTS.md` 를 읽고 그대로 한다(그 문서만으로 올릴 수 있게 적어 두었다).
+- 2026년 것은 `skills/seongnyeong-sayeon-upload/SKILL.md` 를 따른다.
+- 원고는 **잠근 작업표**로만 올린다. 옛 방식처럼 `sayeon.json` 을 직접 고치거나 평문을 올리지 않는다. `audio/`·`sync.json`·`*.json.enc` 는 로봇이 만든다.
+- 붙여넣은 글은 줄바꿈이 뭉개져 오기도 한다. pdf 로 받으면 원래 줄 나눔이 보이니 그쪽이 정확하다.
 
 ## 스킬 — 다른 AI 에서 올리기 (2026-11-15)
 
 `skills/seongnyeong-sayeon-upload/` 에 올리기 전체(글 등록·육성·말씀·-16 규칙·확인)를 스킬로 담았다.
 `SKILL.md` 가 본문, `references/` 가 상세, `scripts/validate_job.py`(작업표 검사)·`check_audio.py`(-16 측정), `chatgpt-instructions.md` 가 ChatGPT 등에 붙여 넣는 요약본이다.
 Claude Code 에는 `.claude/skills/seongnyeong-sayeon-upload/` 로도 복사해 등록해 두었다(`/seongnyeong-sayeon-upload` 로 부른다).
-**올리기 절차를 고치면 `skills/` 와 `.claude/skills/` 두 곳을 같이 고친다**(복사본이라 한쪽만 고치면 어긋난다).
+**올리기 절차를 고치면 `skills/` 와 `.claude/skills/` 두 곳, 그리고 `sayeon2027`·`malsseum2027` 의 `AGENTS.md` 를 같이 고친다**(복사본이라 한쪽만 고치면 어긋난다). `validate_job.py` 는 `sayeon2027/tools/` 에도 사본이 있다.
 
 ## 설정 맨 아래 '관리자 로그인 (Google)' 버튼 (2026-12-06)
 
