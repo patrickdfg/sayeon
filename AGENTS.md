@@ -182,6 +182,7 @@ Pages 한 사이트 한도(1GB)에 가까워져 2027년 원고·음성은 `patri
   (REST, 머리글 `x-goog-api-key: GEMINI_API_KEY`).
 - 목소리 `ko-kr-storyteller-1`(서울 한국어 남성 내레이터).
 - style "차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독".
+- 속도는 `make_tts.py` 의 `GEMINI_TEMPO`(0.93, 2027-01-01 사용자 요청). 음높이는 그대로 두고 길이만 늘린 뒤 시간표를 만든다. sayeon·sayeon2027 두 사본을 같이 고친다.
 - 열쇠는 Actions 비밀값 `GEMINI_API_KEY`(Google AI Studio 무료 등급). 값은 코드·커밋·로그·문서 어디에도 평문으로 남기지 않는다.
 
 **2순위(예비) 기존 현수 목소리** — edge-tts `ko-KR-HyunsuMultilingualNeural`.

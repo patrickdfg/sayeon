@@ -50,6 +50,7 @@ VOICE = 'ko-KR-HyunsuMultilingualNeural'     # 현수(남자). 선희(여자)는
 GEMINI_MODEL = 'gemini-3.8-flash-lite-tts'
 GEMINI_VOICE = 'ko-kr-storyteller-1'
 GEMINI_STYLE = '차분하고 따뜻한 목소리로 한결 천천히, 문장마다 여유 있게 쉬어 가며 또박또박 낭독'
+GEMINI_TEMPO = 0.93           # 말 속도(1.0 = 받은 그대로). 음높이는 그대로 두고 길이만 늘린다(2027-01-01 사용자 요청)
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 GEMINI_TIMEOUT = 600          # 한 편을 통째로 읽으므로 넉넉히 준다(초)
 WHISPER_SIZE = 'base'         # Gemini 응답에는 문장 시각이 없어 받아쓰기로 문단 시간표를 만든다
@@ -241,7 +242,7 @@ def synthesize_gemini(entry, text, out):
         mp3 = os.path.join(temp_dir, 'gemini.mp3')
         subprocess.check_call([
             _ffmpeg(), '-v', 'error', '-y', '-i', source,
-            '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
+            '-vn', '-af', 'atempo=%s' % GEMINI_TEMPO, '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
         seconds = audio_duration(mp3)
         chars = len(re.sub(r'\s', '', text))
         if seconds < 10 or os.path.getsize(mp3) < 10000:
