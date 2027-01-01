@@ -55,6 +55,10 @@ GEMINI_STYLE = '차분하고 따뜻한 목소리로 천천히, 서두르지 않�
 # 앱이 녹음본을 기본 90% 로 한 번 더 늦춰 트는 것까지 생각한 값이다.
 GEMINI_PACE = 3.8            # 초당 글자(공백·문장부호 제외). 이보다 빠를 때만 늦춘다
 GEMINI_TEMPO_MIN = 0.92      # 이보다 더 늘리지 않는다
+# 음색을 육성에 가깝게 한다(2027-01-01 사용자 요청: 까랑까랑한 소리를 부드럽게, 더 따뜻하게).
+# 육성보다 3~4dB 튀던 1200~4500Hz 를 낮추고, 따뜻함을 내는 300Hz 둘레를 올린다. 더 깎으면 말소리가 먹먹해진다.
+GEMINI_TONE = ('equalizer=f=105:t=o:w=0.9:g=-1.5,equalizer=f=300:t=o:w=1.5:g=2.5,'
+               'equalizer=f=2600:t=o:w=1.7:g=-3.7,highshelf=f=7000:g=-1')
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 GEMINI_TIMEOUT = 600          # 한 편을 통째로 읽으므로 넉넉히 준다(초)
 WHISPER_SIZE = 'base'         # Gemini 응답에는 문장 시각이 없어 받아쓰기로 문단 시간표를 만든다
@@ -232,7 +236,7 @@ def widen_pauses(source, tempo, times, mp3):
     import pauses
     rate = 24000
     raw = subprocess.check_output([
-        _ffmpeg(), '-v', 'error', '-i', source, '-af', 'atempo=%.3f' % tempo,
+        _ffmpeg(), '-v', 'error', '-i', source, '-af', 'atempo=%.3f,%s' % (tempo, GEMINI_TONE),
         '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'])
     sound, moved = pauses.spread(np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0, rate, times)
     seconds = len(sound) / rate
@@ -275,12 +279,12 @@ def synthesize_gemini(entry, text, out):
         mp3 = os.path.join(temp_dir, 'gemini.mp3')
         subprocess.check_call([
             _ffmpeg(), '-v', 'error', '-y', '-i', source,
-            '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
+            '-vn', '-af', GEMINI_TONE, '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
         seconds = audio_duration(mp3)
         tempo = gemini_tempo(text, seconds)
         if tempo < 1:
             subprocess.check_call([
-                _ffmpeg(), '-v', 'error', '-y', '-i', source, '-af', 'atempo=%.3f' % tempo,
+                _ffmpeg(), '-v', 'error', '-y', '-i', source, '-af', 'atempo=%.3f,%s' % (tempo, GEMINI_TONE),
                 '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
             print('  %d 편: 소리 길이를 살짝 늘림 (%.0f초 → %.0f초, %.2f배)' % (number, seconds, audio_duration(mp3), tempo))
             seconds = audio_duration(mp3)
