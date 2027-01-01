@@ -49,17 +49,9 @@ VOICE = 'ko-KR-HyunsuMultilingualNeural'     # 현수(남자). 선희(여자)는
 # 1순위 Gemini 3.8 Flash-Lite TTS (2026-12-25 사용자 확정, '5-B')
 GEMINI_MODEL = 'gemini-3.8-flash-lite-tts'
 GEMINI_VOICE = 'ko-kr-storyteller-1'
-GEMINI_STYLE = '차분하고 따뜻한 목소리로 천천히, 서두르지 않고, 문장 끝에서 숨을 고르고 문단이 바뀔 때는 길게 쉬어 가며 또박또박 낭독'
-# 읽는 속도와 쉼을 육성에 맞춘다(2027-01-01 사용자 요청). 소리를 많이 늘리면 테이프가 늘어진 것처럼 들려서(0.8배로 겪음)
-# 길이는 살짝만 늘리고, 나머지는 문장·문단 사이 쉼을 넓혀 맞춘다(tools/pauses.py).
-# 앱이 녹음본을 기본 90% 로 한 번 더 늦춰 트는 것까지 생각한 값이다.
-GEMINI_PACE = 3.8            # 초당 글자(공백·문장부호 제외). 이보다 빠를 때만 늦춘다
-GEMINI_TEMPO_MIN = 0.92      # 이보다 더 늘리지 않는다
-# 음색을 육성에 가깝게 한다(2027-01-01 사용자 요청: 까랑까랑한 소리를 부드럽게, 더 따뜻하게).
-# 육성보다 튀던 2600Hz 둘레를 살짝 낮추고 280Hz 둘레(따뜻함)를 올린다. 5500Hz 위(또렷함)는 조금 올린다.
-# 처음에 -3.7dB 로 깎고 높은 소리까지 낮췄더니 먹먹하다고 하셔서 절반으로 줄였다.
-GEMINI_TONE = ('equalizer=f=280:t=o:w=1.5:g=2.3,equalizer=f=2600:t=o:w=1.5:g=-1.8,'
-               'highshelf=f=5500:g=1.5')
+GEMINI_STYLE = '바로 곁에 앉은 한 사람에게 이야기하듯 가깝고 부드럽고 따뜻한 목소리로 천천히, 서두르지 않고, 문장 끝에서 숨을 고르고 문단이 바뀔 때는 길게 쉬어 가며 또박또박 낭독'
+# 소리는 늘리지 않는다(2027-01-01 사용자 요청: 소리 변형 말고). 빠르기는 문장·문단 사이 쉼을 넓혀서만 맞춘다(tools/pauses.py).
+# 음색은 만지지 않는다(2027-01-01). 까랑한 대역을 낮췄더니 먹먹하고 멀게 들린다고 하셨다. 음색은 GEMINI_STYLE 로만 바꾼다.
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 GEMINI_TIMEOUT = 600          # 한 편을 통째로 읽으므로 넉넉히 준다(초)
 WHISPER_SIZE = 'base'         # Gemini 응답에는 문장 시각이 없어 받아쓰기로 문단 시간표를 만든다
@@ -223,21 +215,13 @@ def whisper_paragraph_times(entry, audio_path):
     return times
 
 
-def gemini_tempo(text, seconds):
-    """받은 소리가 GEMINI_PACE 보다 빠르면 얼마나 늦출지(1.0 = 그대로). 잘린 듯 짧은 소리는 건드리지 않는다."""
-    letters = len(re.sub(r'[\W_]', '', text))
-    if seconds < 10 or seconds < letters / 12.0:
-        return 1.0
-    return round(min(1.0, max(GEMINI_TEMPO_MIN, GEMINI_PACE * seconds / letters)), 3)
-
-
-def widen_pauses(source, tempo, times, mp3):
+def widen_pauses(source, times, mp3):
     """문장·문단 사이 쉼을 육성처럼 넓혀 mp3 를 다시 쓴다. (새 길이, 새 문단 시각)을 돌려준다."""
     import numpy as np
     import pauses
     rate = 24000
     raw = subprocess.check_output([
-        _ffmpeg(), '-v', 'error', '-i', source, '-af', 'atempo=%.3f,%s' % (tempo, GEMINI_TONE),
+        _ffmpeg(), '-v', 'error', '-i', source,
         '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'])
     sound, moved = pauses.spread(np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0, rate, times)
     seconds = len(sound) / rate
@@ -245,7 +229,7 @@ def widen_pauses(source, tempo, times, mp3):
         raise ValueError('문단 시각이 어긋남')
     made = mp3 + '.wide.mp3'
     subprocess.run([
-        _ffmpeg(), '-v', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '1', '-i', '-', '-b:a', '96k', made],
+        _ffmpeg(), '-v', 'error', '-y', '-f', 's16le', '-ar', str(rate), '-ac', '1', '-i', '-', '-b:a', '128k', made],
         input=(np.clip(sound, -1, 1) * 32767).astype(np.int16).tobytes(), check=True)
     os.replace(made, mp3)
     print('  쉼 넓힘: %.0f초 → %.0f초' % (len(raw) / 2 / rate, seconds))
@@ -280,15 +264,8 @@ def synthesize_gemini(entry, text, out):
         mp3 = os.path.join(temp_dir, 'gemini.mp3')
         subprocess.check_call([
             _ffmpeg(), '-v', 'error', '-y', '-i', source,
-            '-vn', '-af', GEMINI_TONE, '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
+            '-vn', '-ac', '1', '-ar', '24000', '-b:a', '128k', mp3])
         seconds = audio_duration(mp3)
-        tempo = gemini_tempo(text, seconds)
-        if tempo < 1:
-            subprocess.check_call([
-                _ffmpeg(), '-v', 'error', '-y', '-i', source, '-af', 'atempo=%.3f,%s' % (tempo, GEMINI_TONE),
-                '-vn', '-ac', '1', '-ar', '24000', '-b:a', '96k', mp3])
-            print('  %d 편: 소리 길이를 살짝 늘림 (%.0f초 → %.0f초, %.2f배)' % (number, seconds, audio_duration(mp3), tempo))
-            seconds = audio_duration(mp3)
         chars = len(re.sub(r'\s', '', text))
         if seconds < 10 or os.path.getsize(mp3) < 10000:
             print('  %d 편: Gemini 소리가 너무 짧습니다(%.1f초) — 기존 현수(edge-tts)로 넘어갑니다.' % (number, seconds))
@@ -313,7 +290,7 @@ def synthesize_gemini(entry, text, out):
             print('  %d 편: Gemini 문단 시간표가 어긋났습니다(%s) — 기존 현수(edge-tts)로 넘어갑니다.' % (number, times))
             return None
         try:
-            seconds, times = widen_pauses(source, tempo, times, mp3)
+            seconds, times = widen_pauses(source, times, mp3)
         except Exception as error:
             # 쉼을 넓히지 못해도 만든 소리는 그대로 쓴다.
             print('  %d 편: 쉼 넓히기 실패 %s(%s) — 받은 쉼 그대로 씁니다.' % (number, type(error).__name__, str(error)[:120]))
